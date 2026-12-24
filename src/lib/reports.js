@@ -1,12 +1,15 @@
+import { STAGES } from '../constants/workflow.js';
 // Pure report computations. All inputs come from /api/bootstrap (reviews,
 // projects, sprints), so every number below traces to live D1 rows.
 // Conventions shared with pm.promas.id:
-// - resolved = status 'Resolved' or stage 'Completed'; archived rows excluded.
+// - resolved = workflow step Done (lib/status.js); archived rows excluded.
 // - overdue = due < today and not resolved.
 // - RAG: Delayed = overdue older than 7 days; At Risk = any overdue; else On Track.
 // NOTE: synqra has no actual-hours time tracking yet, so velocity/reporting
 // uses estimate_hours sums. Add `actual_hours` + a timelog table to reach 1:1.
-export const isResolved = r => r.status === 'Resolved' || r.stage === 'Completed';
+import { statusFor } from './status.js';
+
+export const isResolved = r => statusFor(r) === 'Done';
 export const isOverdue = (r, today) => !r.archived && !isResolved(r) && r.due && r.due < today;
 export const activeReviews = reviews => reviews.filter(r => !r.archived);
 
@@ -40,7 +43,7 @@ export function portfolioProjects(reviews, projects, fallbackName, today) {
 export function taskOverview(reviews, today) {
   const items = activeReviews(reviews);
   const done = items.filter(isResolved);
-  const inProgress = items.filter(r => !isResolved(r) && (r.stage === 'In Progress' || r.status === 'In Progress' || r.status === 'Review'));
+  const inProgress = items.filter(r => ['In progress', 'In review'].includes(statusFor(r)));
   const overdue = items.filter(r => isOverdue(r, today));
   return { total: items.length, done: done.length, inProgress: inProgress.length, overdue: overdue.length, progress: items.length ? done.length / items.length : 0 };
 }
@@ -58,8 +61,9 @@ export function sprintStats(reviews, sprint, today) {
 
 export function statusCounts(reviews) {
   const map = new Map();
-  activeReviews(reviews).forEach(r => map.set(r.stage, (map.get(r.stage) || 0) + 1));
-  return [...map.entries()].map(([stage, count]) => ({ stage, count })).sort((a, b) => b.count - a.count);
+  activeReviews(reviews).forEach(r => map.set(statusFor(r), (map.get(statusFor(r)) || 0) + 1));
+  // Keep workflow order so the chart reads left to right like the Board.
+  return STAGES.filter(stage => map.has(stage)).map(stage => ({ stage, count: map.get(stage) }));
 }
 export function priorityCounts(reviews) {
   const map = new Map();

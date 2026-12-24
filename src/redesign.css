@@ -724,7 +724,7 @@ body { color: var(--ui-text); -webkit-font-smoothing: antialiased; }
 
 /* Board: roomier columns, clamped card titles, due dates */
 .app-shell .kanban-board-grid {
-  grid-template-columns: repeat(5, minmax(272px, 1fr));
+  grid-template-columns: repeat(4, minmax(250px, 1fr));
   gap: 14px;
   align-items: start;
   overflow-x: auto;
@@ -1051,3 +1051,8 @@ body { color: var(--ui-text); -webkit-font-smoothing: antialiased; }
   .app-shell .review-kpis article:last-child:nth-child(odd) { grid-column: 1 / -1; }
   .app-shell .reviews-page .heading-actions .secondary-button { flex: 0 0 44px; }
 }
+
+/* Overview workflow: one card per step */
+.app-shell .stage-grid.stage-grid-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@media (max-width: 1280px) { .app-shell .stage-grid.stage-grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 520px) { .app-shell .stage-grid.stage-grid-4 { grid-template-columns: 1fr; } }

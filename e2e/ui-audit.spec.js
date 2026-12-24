@@ -183,12 +183,12 @@ test('Kanban drag-and-drop persists a task stage through the update API', async 
   await navigate(page, 'Board');
 
   const card = page.locator('.kanban-work-card').filter({ hasText: title });
-  const reviewStage = page.locator('.kanban-stage').filter({ has: page.locator('header strong', { hasText: 'Review' }) });
+  const reviewStage = page.locator('.kanban-stage').filter({ has: page.locator('header strong', { hasText: 'In review' }) });
   await expect(card).toBeVisible();
   await expect(reviewStage).toBeVisible();
 
   await card.dragTo(reviewStage);
-  await expect.poll(() => state.changes.some(patch => patch.stage === 'Review')).toBe(true);
+  await expect.poll(() => state.changes.some(patch => patch.stage === 'Review' && patch.status === 'Review')).toBe(true);
   await expect(reviewStage.locator('.kanban-work-card').filter({ hasText: title })).toBeVisible();
   expect(state.errors).toEqual([]);
 });
@@ -206,7 +206,7 @@ test('Kanban filter menu keeps option labels visible and shares the menu surface
   expect(box.width).toBeGreaterThanOrEqual(220);
   expect(box.x).toBeGreaterThanOrEqual(0);
   expect(box.x + box.width).toBeLessThanOrEqual(viewport.width);
-  for (const option of ['Open', 'In Progress', 'Review', 'Resolved', 'Rejected']) {
+  for (const option of ['To do', 'In progress', 'In review', 'Done']) {
     await expect(menu.getByRole('menuitemcheckbox', { name: option, exact: true })).toBeVisible();
   }
 });
@@ -328,7 +328,7 @@ test('viewer can browse and filter, but task editing and creation are disabled',
   await expect(page.getByRole('button', { name:'New task', exact:true })).toBeDisabled();
   await navigate(page, 'All Tasks');
   await expect(page.getByRole('button', { name:'New task', exact:true })).toBeDisabled();
-  await expect(page.getByRole('combobox', { name:`Change phase of ${title}` })).toBeDisabled();
+  await expect(page.getByRole('combobox', { name:`Change status of ${title}` })).toBeDisabled();
   await expect(page.getByRole('combobox', { name:'Filter by status' })).toBeEnabled();
   await openDetail(page);
   const drawer = page.getByRole('dialog', { name:'Task details' });
@@ -424,7 +424,7 @@ test('generated AI preview supports assignee, priority and status before creatio
   await page.getByLabel('Meeting notes', { exact: true }).fill('Improve login layout and assign it to QA User.');
   await page.getByRole('button', { name: 'Generate AI' }).click();
   await expect(page.getByRole('heading', { name: 'AI Review' })).toBeVisible();
-  for (const [field, value] of [['Assignee', 'QA User'], ['Priority', 'Minor'], ['Status', 'Review']]) {
+  for (const [field, value] of [['Assignee', 'QA User'], ['Priority', 'Minor'], ['Status', 'In review']]) {
     await page.getByRole('combobox', { name: `${field} of Improve login` }).click();
     await page.getByRole('option', { name: value, exact: true }).click();
   }
@@ -435,7 +435,7 @@ test('generated AI preview supports assignee, priority and status before creatio
   await page.getByRole('button', { name: 'Create 1 item', exact: true }).click();
   await expect(page.getByRole('heading', { name: '1 task created' })).toBeVisible();
   const created = state.data.reviews.find(item => item.title === 'Improve login');
-  expect(created).toMatchObject({ status: 'Review', priority: 'Minor', assignee: 'QA User' });
+  expect(created).toMatchObject({ status: 'Review', stage: 'Review', priority: 'Minor', assignee: 'QA User' });
   expect(state.errors).toEqual([]);
 });
 

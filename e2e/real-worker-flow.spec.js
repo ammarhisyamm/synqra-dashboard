@@ -37,7 +37,7 @@ test('built application persists tasks and accepts a viewer invitation through t
   await page.locator('.reviews-page').getByText(`Persisted task ${suffix}`, { exact:true }).click();
   const drawer = page.getByRole('dialog', { name:'Task details' });
   await drawer.getByRole('combobox', { name:'Status', exact:true }).click();
-  await page.getByRole('option', { name:'In Progress', exact:true }).click();
+  await page.getByRole('option', { name:'In progress', exact:true }).click();
   await drawer.getByLabel('Estimate (hours)', { exact:true }).fill('3.5');
   await drawer.getByLabel('Estimate (hours)', { exact:true }).press('Tab');
   await expect.poll(async () => {
@@ -61,7 +61,7 @@ test('built application persists tasks and accepts a viewer invitation through t
   await drawer.getByRole('button', { name:'Close task details' }).click();
   await page.locator('.sidebar').getByRole('button', { name:'Board', exact:true }).click();
   const card = page.locator('.kanban-work-card').filter({ hasText:`Persisted task ${suffix}` });
-  const reviewColumn = page.locator('.kanban-stage').filter({ has:page.locator('header strong', { hasText:'Review' }) });
+  const reviewColumn = page.locator('.kanban-stage').filter({ has:page.locator('header strong', { hasText:'In review' }) });
   await card.dragTo(reviewColumn);
   await expect.poll(async () => page.evaluate(async title => {
     const response = await fetch('/api/bootstrap', { cache:'no-store' });

@@ -1,3 +1,4 @@
+import { statusFor, workflowPatch } from '../../lib/status';
 import { personInitials } from '../../lib/utils';
 import { localToday } from '../../lib/dates';
 import { useEffect, useMemo, useState } from 'react';
@@ -15,8 +16,7 @@ import './kanban-workspace.css';
 import './metadata.css';
 
 const todayIso = () => localToday();
-const statusFor = task => task.status || (task.stage === 'Completed' ? 'Resolved' : task.stage === 'In Progress' ? 'In Progress' : task.stage === 'Final' ? 'Review' : 'Open');
-const done = task => task.stage === 'Completed' || statusFor(task) === 'Resolved';
+const done = task => statusFor(task) === 'Done';
 const toDate = value => { const parsed = new Date(`${value || todayIso()}T12:00:00`); return Number.isFinite(parsed.getTime()) ? parsed : new Date(); };
 const iso = value => localToday(value);
 const daysBetween = (start, end) => Math.round((toDate(end) - toDate(start)) / 86400000);
@@ -205,11 +205,11 @@ export function KanbanWorkspace({ readOnly = false, project, team = [], reviews,
 
   const hasFilters = Boolean(search || assignees.length || statuses.length || priorities.length || epicFilter.length || featureFilter.length || labelFilter.length);
   const activeFilterCount = assignees.length + statuses.length + priorities.length + epicFilter.length + featureFilter.length + labelFilter.length;
-  const drop = stage => ({ onDragOver: event => event.preventDefault(), onDrop: event => { event.preventDefault(); if (dragId && !readOnly) updateReview(dragId, { stage }); setDragId(null); } });
+  const drop = stage => ({ onDragOver: event => event.preventDefault(), onDrop: event => { event.preventDefault(); if (dragId && !readOnly) updateReview(dragId, workflowPatch(stage)); setDragId(null); } });
   const clear = () => { setSearch(''); setAssignees([]); setStatuses([]); setPriorities([]); setEpicFilter([]); setFeatureFilter([]); setLabelFilter([]); };
   const openMetadata = type => { setMetadataType(type); setMetadataOpen(true); };
 
-  const statusChoices = ['Open', 'In Progress', 'Review', 'Resolved', 'Rejected'];
+  const statusChoices = STAGES;
   const epicColor = name => activeMetadata.find(item => item.type === 'epic' && item.name === name)?.color;
   const labelColor = name => activeMetadata.find(item => item.type === 'label' && item.name === name)?.color || '#111b30';
 
@@ -290,8 +290,8 @@ export function KanbanWorkspace({ readOnly = false, project, team = [], reviews,
       </div>
     </div>
 
-    {view === 'board' && <div className="kanban-board-grid">{STAGES.map((stage, stageIndex) => { const items = filtered.filter(task => task.stage === stage); return <section className={`kanban-stage tint-${STAGE_TINTS[stageIndex]}`} key={stage} {...drop(stage)}><header><strong><i className="kanban-stage-dot" aria-hidden="true"/>{stage}</strong><span>{items.length}</span></header><div className="kanban-stage-body">{items.map(task => { const overdue = task.due && task.due < todayIso() && !done(task); return <article className="kanban-work-card" key={task.id} draggable={!readOnly} onDragStart={() => setDragId(task.id)} onDragEnd={() => setDragId(null)} onClick={() => onOpen(task)}><div className="kanban-card-top"><span className="kanban-card-key">{task.key || 'TASK'}</span>{task.area && <span className="kanban-card-area">{task.area}</span>}</div><strong className="kanban-card-title" title={task.title}>{task.title}</strong><TaskMeta task={task}/><footer><span className={`priority-chip priority-${String(task.priority || 'Minor').toLowerCase()}`}><Flag size={11} weight="fill"/>{task.priority || 'Minor'}</span>{task.due && <span className={`kanban-card-due${overdue ? ' overdue' : ''}`} title={overdue ? 'Overdue' : 'Due date'}><CalendarBlank size={12}/>{labelDate(task.due)}</span>}<span className="task-avatar" title={task.assignee || 'Unassigned'}>{personInitials(task.assignee)}</span></footer></article>; })}{!items.length && <p className="kanban-stage-empty">No tasks</p>}</div><button disabled={readOnly} className="kanban-add-card" onClick={() => setModal('review')}><Plus size={15}/> Add task</button></section>; })}</div>}
-    {view === 'list' && <div className="kanban-list-view">{STAGES.map(stage => <section key={stage}><header><strong>{stage}</strong><span>{filtered.filter(task => task.stage === stage).length}</span></header>{filtered.filter(task => task.stage === stage).map(task => <TaskRow readOnly={readOnly} key={task.id} task={task} onOpen={onOpen}/>)}</section>)}</div>}
+    {view === 'board' && <div className="kanban-board-grid">{STAGES.map((stage, stageIndex) => { const items = filtered.filter(task => statusFor(task) === stage); return <section className={`kanban-stage tint-${STAGE_TINTS[stageIndex]}`} key={stage} {...drop(stage)}><header><strong><i className="kanban-stage-dot" aria-hidden="true"/>{stage}</strong><span>{items.length}</span></header><div className="kanban-stage-body">{items.map(task => { const overdue = task.due && task.due < todayIso() && !done(task); return <article className="kanban-work-card" key={task.id} draggable={!readOnly} onDragStart={() => setDragId(task.id)} onDragEnd={() => setDragId(null)} onClick={() => onOpen(task)}><div className="kanban-card-top"><span className="kanban-card-key">{task.key || 'TASK'}</span>{task.area && <span className="kanban-card-area">{task.area}</span>}</div><strong className="kanban-card-title" title={task.title}>{task.title}</strong><TaskMeta task={task}/><footer><span className={`priority-chip priority-${String(task.priority || 'Minor').toLowerCase()}`}><Flag size={11} weight="fill"/>{task.priority || 'Minor'}</span>{task.due && <span className={`kanban-card-due${overdue ? ' overdue' : ''}`} title={overdue ? 'Overdue' : 'Due date'}><CalendarBlank size={12}/>{labelDate(task.due)}</span>}<span className="task-avatar" title={task.assignee || 'Unassigned'}>{personInitials(task.assignee)}</span></footer></article>; })}{!items.length && <p className="kanban-stage-empty">No tasks</p>}</div><button disabled={readOnly} className="kanban-add-card" onClick={() => setModal('review')}><Plus size={15}/> Add task</button></section>; })}</div>}
+    {view === 'list' && <div className="kanban-list-view">{STAGES.map(stage => <section key={stage}><header><strong>{stage}</strong><span>{filtered.filter(task => statusFor(task) === stage).length}</span></header>{filtered.filter(task => statusFor(task) === stage).map(task => <TaskRow readOnly={readOnly} key={task.id} task={task} onOpen={onOpen}/>)}</section>)}</div>}
     {view === 'planning' && <SprintPlanning readOnly={readOnly} tasks={filtered} sprints={sprints} onOpen={onOpen} onUpdateTask={updateReview} onUpdateSprint={updateSprint} onCreateSprint={createSprint}/>}
     {view === 'timeline' && <Timeline tasks={filtered} onOpen={onOpen}/>}
     {metadataOpen && <MetadataManager readOnly={readOnly} initialType={metadataType} projectId={projectId} projectName={project?.name} metadata={metadata} taskCounts={taskCounts} onClose={() => setMetadataOpen(false)} onRefresh={refreshMetadata} requestConfirm={requestConfirm} onToast={onToast}/>}

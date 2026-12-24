@@ -1,4 +1,5 @@
 import { parseDate } from './dates.js';
+import { statusFor } from './status.js';
 
 export const REPORT_COLORS = {
   accent: '#111b30',
@@ -14,13 +15,7 @@ export const REPORT_COLORS = {
 export const seed = { project: null, projects: [], reviews: [], meetings: [], sprints: [], metadata: [], spaces: [], notifications: [], unreadNotifications: 0 };
 export function loadData() { return { ...seed }; }
 
-export function statusFor(review) {
-  if (review.status) return review.status;
-  if (review.stage === 'Completed') return 'Resolved';
-  if (review.stage === 'Final') return 'Review';
-  if (review.stage === 'In Progress') return 'In Progress';
-  return 'Open';
-}
+export { statusFor, workflowPatch } from './status.js';
 export function isAssignedTo(review, user) {
   const candidates = [user?.id, user?.name, user?.email, user?.username].filter(Boolean).map(value => String(value).trim().toLowerCase());
   return [review.assignee, ...(Array.isArray(review.assignees) ? review.assignees : [])].filter(Boolean)
@@ -31,9 +26,9 @@ export function nextTaskKey(reviews) {
   return `AR-${Math.max(0, ...numbers) + 1}`;
 }
 export function downloadReviewsCsv(reviews) {
-  const columns = ['Key', 'Title', 'Description', 'Team', 'Phase', 'Priority', 'Assignee', 'Status', 'Due date', 'Archived'];
+  const columns = ['Key', 'Title', 'Description', 'Team', 'Status', 'Priority', 'Assignee', 'Due date', 'Archived'];
   const escape = value => `"${String(value ?? '').replace(/"/g, '""')}"`;
-  const rows = reviews.map(item => [item.key, item.title, item.description, item.area, item.stage, item.priority, item.assignee || 'Unassigned', statusFor(item), item.due, item.archived ? 'Yes' : 'No']);
+  const rows = reviews.map(item => [item.key, item.title, item.description, item.area, statusFor(item), item.priority, item.assignee || 'Unassigned', item.due, item.archived ? 'Yes' : 'No']);
   const csv = [columns, ...rows].map(row => row.map(escape).join(',')).join('\n');
   const url = URL.createObjectURL(new Blob([`\uFEFF${csv}`], { type: 'text/csv;charset=utf-8' }));
   const anchor = document.createElement('a'); anchor.href = url; anchor.download = `synqra-tasks-${new Date().toISOString().slice(0, 10)}.csv`; anchor.click();

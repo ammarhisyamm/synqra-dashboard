@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { statusFor } from '../src/lib/status.js';
+import { statusFor, workflowPatch } from '../src/lib/status.js';
 import { isOverdue, portfolioProjects, sprintStats, statusCounts, taskOverview, teamWorkload } from '../src/lib/reports.js';
 import { dateLabel, slashDate, parseDate, localToday } from '../src/lib/dates.js';
 import { isAssignedTo, makeHistoryModel, loadData } from '../src/lib/helpers.js';
@@ -17,10 +17,19 @@ const reviews = [
 ];
 
 test('status fallback follows the shared workflow definition', () => {
-  assert.equal(statusFor({ status: 'Review', stage: 'Planning' }), 'Review');
-  assert.equal(statusFor({ stage: 'Completed' }), 'Resolved');
-  assert.equal(statusFor({ stage: 'Final' }), 'Review');
-  assert.equal(statusFor({ stage: 'Planning' }), 'Open');
+  assert.equal(statusFor({ status: 'Review', stage: 'Planning' }), 'In review');
+  assert.equal(statusFor({ stage: 'Completed' }), 'Done');
+  assert.equal(statusFor({ status: 'Rejected', stage: 'In Progress' }), 'Done');
+  assert.equal(statusFor({ stage: 'Final' }), 'In review');
+  assert.equal(statusFor({ stage: 'Planning' }), 'To do');
+  assert.equal(statusFor({ stage: 'In Progress', status: 'Open' }), 'In progress');
+});
+
+test('each workflow step writes a matching stage and status pair', () => {
+  assert.deepEqual(workflowPatch('To do'), { stage: 'Planning', status: 'Open' });
+  assert.deepEqual(workflowPatch('In review'), { stage: 'Review', status: 'Review' });
+  assert.deepEqual(workflowPatch('Done'), { stage: 'Completed', status: 'Resolved' });
+  for (const step of ['To do', 'In progress', 'In review', 'Done']) assert.equal(statusFor(workflowPatch(step)), step);
 });
 
 test('overview calculations exclude archived reviews and resolved overdue work', () => {
@@ -33,9 +42,9 @@ test('portfolio and status reports use the same active task source', () => {
   const projects = portfolioProjects(reviews, [{ id: 'p1', name: 'Synqra' }], 'Synqra', today);
   assert.deepEqual(projects.map(({ tasks, done, overdue }) => ({ tasks, done, overdue })), [{ tasks: 3, done: 1, overdue: 1 }]);
   assert.deepEqual(statusCounts(reviews), [
-    { stage: 'Completed', count: 1 },
-    { stage: 'Review', count: 1 },
-    { stage: 'In Progress', count: 1 }
+    { stage: 'In progress', count: 1 },
+    { stage: 'In review', count: 1 },
+    { stage: 'Done', count: 1 }
   ]);
 });
 

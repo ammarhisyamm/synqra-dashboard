@@ -1,3 +1,4 @@
+import { workflowPatch, stepLabel } from './lib/status';
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Archive, ArrowRight, Bell, CalendarBlank as CalendarDays, CalendarPlus, Check, CheckCircle as CheckCircle2, CaretDown as ChevronDown, CaretLeft as ChevronLeft, CaretRight as ChevronRight, CaretUpDown as ChevronsUpDown, Circle as CircleDot,
@@ -252,7 +253,7 @@ export function App() {
   const activeReviews = useMemo(() => activeProjectId ? (data.reviews || []).filter(r => !r.archived && (activeProjectId === 'default' ? (!r.projectId || r.projectId === 'default') : r.projectId === activeProjectId)) : [], [data.reviews, activeProjectId]);
   const activeMeetings = useMemo(() => activeProjectId ? (data.meetings || []).filter(meeting => activeProjectId === 'default' ? (!meeting.projectId || meeting.projectId === 'default') : meeting.projectId === activeProjectId) : [], [data.meetings, activeProjectId]);
   const activeWorkload = useMemo(() => {
-    const counts = activeReviews.filter(review => review.stage !== 'Completed').reduce((result, review) => {
+    const counts = activeReviews.filter(review => statusFor(review) !== 'Done').reduce((result, review) => {
       const assignee = review.assignee || 'Unassigned';
       result[assignee] = (result[assignee] || 0) + 1;
       return result;
@@ -260,7 +261,8 @@ export function App() {
     return Object.entries(counts).sort(([, a], [, b]) => b - a).map(([assignee, count]) => ({ assignee, count }));
   }, [activeReviews]);
   const activeReportByStatus = useMemo(() => Object.entries(activeReviews.reduce((result, review) => {
-    result[review.stage] = (result[review.stage] || 0) + 1;
+    const step = statusFor(review);
+    result[step] = (result[step] || 0) + 1;
     return result;
   }, {})).map(([stage, count]) => ({ stage, count })).sort((a, b) => b.count - a.count), [activeReviews]);
   const activeSprints = useMemo(() => (data.sprints || []).filter(sprint => !sprint.projectId || sprint.projectId === activeProjectId), [data.sprints, activeProjectId]);
@@ -456,7 +458,7 @@ export function App() {
     try {
       const created = meetingCreation.current?.projectId === activeProjectId ? meetingCreation.current : await addMeeting({ ...meeting, projectId: activeProjectId, itemCount: items.length });
       meetingCreation.current = { ...created, projectId: activeProjectId };
-      const results = await Promise.allSettled(items.map(item => addReview({ title: item.title, description: item.description, area: item.area, priority: item.priority, stage: 'Planning', status: item.status || 'Open', assignee: item.assignee || '', assignees: item.assignee ? [item.assignee] : [], due: item.due, meetingId: created.id })));
+      const results = await Promise.allSettled(items.map(item => addReview({ title: item.title, description: item.description, area: item.area, priority: item.priority, ...workflowPatch(stepLabel(item.status || 'To do')), assignee: item.assignee || '', assignees: item.assignee ? [item.assignee] : [], due: item.due, meetingId: created.id })));
       const createdCount = results.filter(result => result.status === 'fulfilled').length;
       const failedCount = results.length - createdCount;
       // itemCount is derived server-side (COUNT subquery); just reflect the true count locally.

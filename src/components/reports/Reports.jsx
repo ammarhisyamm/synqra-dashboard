@@ -99,6 +99,8 @@ export function CfdChart({ points }) {
     {points.map((p, i) => <g key={i} className="chart-point"><rect x={x(i) - 16} y={padT} width="32" height={height - padT - padB} fill="transparent" /><title>{`${p.label}: ${p.done} done · ${p.active} in progress · ${p.todo} to do`}</title></g>)}
   </svg>;
 }
+const WORKFLOW_COLORS = { 'To do': REPORT_COLORS.muted, 'In progress': REPORT_COLORS.info, 'In review': REPORT_COLORS.accent, Done: REPORT_COLORS.success };
+
 export function Reports({ reviews, projects, sprints, projectName, onRefresh, onOpen, updatedAt }) {
   const updatedSecs = updatedAt ? Math.max(0, Math.round((Date.now() - updatedAt) / 1000)) : null;
   const [tab, setTab] = useState('portfolio');
@@ -139,7 +141,7 @@ export function Reports({ reviews, projects, sprints, projectName, onRefresh, on
   const cfd = useMemo(() => projectSprints.map(sprint => {
     const items = sprintTasks(teamReviews, sprint);
     const done = items.filter(isResolved).length;
-    const active = items.filter(r => !isResolved(r) && (r.stage === 'In Progress' || r.stage === 'Review')).length;
+    const active = items.filter(r => ['In progress', 'In review'].includes(statusFor(r))).length;
     return { label: sprint.name, done, active, todo: items.length - done - active };
   }), [projectSprints, teamReviews]);
   const statusData = useMemo(() => statusCounts(teamReviews), [teamReviews]);
@@ -195,7 +197,7 @@ export function Reports({ reviews, projects, sprints, projectName, onRefresh, on
     {tab === 'tasks' && <>
       <div className="kpi-row"><KpiCard label="Total tasks" value={teamReviews.length} icon={ListChecks}/><KpiCard label="Overdue" value={teamReviews.filter(r => r.due && r.due < today && !isResolved(r)).length} icon={Clock} tone="rose"/><KpiCard label="Estimated hours" value={formatHours(hours.est)} icon={Timer} tone="sky"/><KpiCard label="Resolved" value={teamReviews.filter(isResolved).length} icon={CheckCircle2} tone="emerald"/></div>
       <div className="report-grid-2">
-        <div className="rail-card report-card"><h2><ChartPieSlice size={17}/> Tasks by phase</h2><p>Distribution of tasks by phase</p><div className="donut-split"><Donut size={148} thickness={18} label={teamReviews.length === 1 ? 'task' : 'tasks'} segments={statusData.map((s, i) => ({ label: s.stage, value: s.count, color: [REPORT_COLORS.accent, REPORT_COLORS.info, REPORT_COLORS.warning, REPORT_COLORS.muted, REPORT_COLORS.success, REPORT_COLORS.danger][i % 6] }))} /><div className="donut-legend counts">{statusData.map((s, i) => <span key={s.stage}><i style={{ background: [REPORT_COLORS.accent, REPORT_COLORS.info, REPORT_COLORS.warning, REPORT_COLORS.muted, REPORT_COLORS.success, REPORT_COLORS.danger][i % 6] }}/>{s.stage}<b>{s.count}</b></span>)}</div></div></div>
+        <div className="rail-card report-card"><h2><ChartPieSlice size={17}/> Tasks by status</h2><p>Where tasks sit in the workflow</p><div className="donut-split"><Donut size={148} thickness={18} label={teamReviews.length === 1 ? 'task' : 'tasks'} segments={statusData.map(s => ({ label: s.stage, value: s.count, color: WORKFLOW_COLORS[s.stage] }))} /><div className="donut-legend counts">{statusData.map(s => <span key={s.stage}><i style={{ background: WORKFLOW_COLORS[s.stage] }}/>{s.stage}<b>{s.count}</b></span>)}</div></div></div>
         <div className="rail-card report-card"><h2><Flag size={17}/> Priority</h2><p>Tasks per priority level</p><div className="hbar-list">{priorityData.map(p => { const total = Math.max(1, priorityData.reduce((sum, x) => sum + x.count, 0)); const tone = p.priority === 'Blocker' ? 'rose' : p.priority === 'Major' ? 'amber' : 'sky'; return <div className={`hbar-row tint-${tone}`} key={p.priority}><div className="hbar-label"><span>{p.priority}</span><b>{p.count}</b><small>{Math.round(p.count / total * 100)}%</small></div><div className="hbar-track"><i style={{ width: `${p.count / total * 100}%` }}/></div></div>; })}</div></div>
       </div>
       <div className="rail-card report-card"><h2><UsersThree size={17}/> Team workload</h2><p>Tasks and estimated hours per person</p>{workloadRows.length ? <div className="team-rows">{workloadRows.map(w => { const max = Math.max(1, ...workloadRows.map(x => x.tasks)); return <div className="team-row-full" key={w.name}><span className="avatar">{personInitials(w.name)}</span><div className="team-row-main"><div className="team-row-text"><strong>{w.name}</strong><small>{w.tasks} {w.tasks === 1 ? 'task' : 'tasks'} · {formatHours(w.est)} estimated</small></div><div className="hbar-track"><i style={{ width: `${w.tasks / max * 100}%` }}/></div></div></div>; })}</div> : <Empty text="No assigned work yet."/>}</div>

@@ -1,3 +1,5 @@
+import { stepLabel } from '../../lib/status';
+import { STAGES } from '../../constants/workflow';
 import { personInitials } from '../../lib/utils';
 import { useMemo, useState } from 'react';
 import { ArrowLeft, CheckSquare, Trash, Flag, Users, MagicWand, Plus, Check } from '@phosphor-icons/react';
@@ -8,7 +10,7 @@ import { SelectField } from '../common/ui';
 import '../../workflow.css';
 
 const initials = personInitials;
-const STATUS_OPTIONS = ['Open', 'In Progress', 'Review', 'Resolved', 'Rejected'];
+const STATUS_OPTIONS = STAGES;
 
 export function MeetingAiReview({ user, team = [], meeting, items, brief, setItems, selectedCount, onBack, onCreate }) {
   const [editingId, setEditingId] = useState(null);
@@ -39,7 +41,7 @@ export function MeetingAiReview({ user, team = [], meeting, items, brief, setIte
       assignee: assignee || user?.name || '',
       due: '',
       priority: 'Major',
-      status: 'Open',
+      status: 'To do',
       area: 'Engineering'
     };
     setItems(previous => [...previous, newItem]);
@@ -179,7 +181,7 @@ export function MeetingAiReview({ user, team = [], meeting, items, brief, setIte
                             <td>
                               <AppSelect
                                 className="inline status-inline"
-                                value={item.status || 'Open'}
+                                value={stepLabel(item.status || 'To do')}
                                 options={STATUS_OPTIONS}
                                 onChange={val => update(item.id, 'status', val)}
                                 ariaLabel={`Status of ${item.title}`}

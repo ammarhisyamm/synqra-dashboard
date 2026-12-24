@@ -2,12 +2,19 @@ import { Check, CheckCircle as CheckCircle2, Circle as CircleDot, ClipboardText 
 
 export const STORAGE_KEY = 'synqra-dashboard-v1';
 export const AREAS = ['Design', 'Engineering', 'Marketing'];
-export const STAGES = ['Planning', 'Review', 'In Progress', 'Final', 'Completed'];
+// One workflow for every task. The database still stores the older stage + status
+// pair, so each step maps to the pair it writes (see lib/status.js).
+export const WORKFLOW = [
+  { label: 'To do', stage: 'Planning', status: 'Open' },
+  { label: 'In progress', stage: 'In Progress', status: 'In Progress' },
+  { label: 'In review', stage: 'Review', status: 'Review' },
+  { label: 'Done', stage: 'Completed', status: 'Resolved' }
+];
+export const STAGES = WORKFLOW.map(step => step.label);
 export const PRIORITIES = ['Blocker', 'Major', 'Minor'];
-export const STATUS_OPTIONS = ['Open', 'In Progress', 'Review', 'Resolved', 'Rejected'];
-// Planning lists work, Review inspects it, In Progress is time running, Final is the finish line, Completed is signed off.
-export const STAGE_ICONS = [ListChecks, Eye, HourglassMedium, FlagCheckered, SealCheck];
-export const STAGE_TINTS = ['slate', 'violet', 'sky', 'amber', 'emerald'];
+export const STATUS_OPTIONS = STAGES;
+export const STAGE_ICONS = [ListChecks, HourglassMedium, Eye, SealCheck];
+export const STAGE_TINTS = ['slate', 'sky', 'violet', 'emerald'];
 export const STAGE_META = [
   { name: 'Planning', Icon: ListChecks, color: '#718199' },
   { name: 'Review', Icon: MessageCircle, color: '#526784' },
