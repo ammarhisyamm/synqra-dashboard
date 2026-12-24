@@ -7,7 +7,6 @@ export { CalendarBlank } from '../../node_modules/@phosphor-icons/react/dist/csr
 export { CaretDown } from '../../node_modules/@phosphor-icons/react/dist/csr/CaretDown.es.js';
 export { ChartBar } from '../../node_modules/@phosphor-icons/react/dist/csr/ChartBar.es.js';
 export { ChartLineUp } from '../../node_modules/@phosphor-icons/react/dist/csr/ChartLineUp.es.js';
-export { ChatCircleText } from '../../node_modules/@phosphor-icons/react/dist/csr/ChatCircleText.es.js';
 export { Check } from '../../node_modules/@phosphor-icons/react/dist/csr/Check.es.js';
 export { CheckCircle } from '../../node_modules/@phosphor-icons/react/dist/csr/CheckCircle.es.js';
 export { Eye } from '../../node_modules/@phosphor-icons/react/dist/csr/Eye.es.js';

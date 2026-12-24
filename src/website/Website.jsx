@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
-  ArrowRight, ArrowUpRight, Briefcase, CalendarBlank, CaretDown, ChartBar, ChartLineUp, ChatCircleText, Check, CheckCircle,
+  ArrowRight, ArrowUpRight, Briefcase, CalendarBlank, CaretDown, ChartBar, ChartLineUp, Check, CheckCircle,
   Eye, Flag, HourglassMedium, House, Kanban, LinkSimple, List, ListChecks, LockSimple, NotePencil, Plus,
   SealCheck, Sparkle, Table, Users, X,
 } from './icons';
@@ -34,6 +34,7 @@ const VIEWS = [
 
 // Same four steps and colours as the dashboard Board (src/constants/workflow.js).
 const STEP_TINT = { 'To do': 'slate', 'In progress': 'sky', 'In review': 'violet', Done: 'emerald' };
+const STEP_ICON = { 'To do': ListChecks, 'In progress': HourglassMedium, 'In review': Eye, Done: SealCheck };
 
 const FAQS = [
   { q: 'What is Synqra?', a: 'Synqra is a workspace for small teams that run on meetings. Notes, tasks, boards, timelines and reports live in one place, so every decision from a meeting becomes a tracked task with an owner and a due date.' },
@@ -58,7 +59,8 @@ function Avatar({ initials }) {
 }
 
 function StepPill({ step }) {
-  return <span className={`lp-step tint-${STEP_TINT[step]}`}><i />{step}</span>;
+  const Icon = STEP_ICON[step];
+  return <span className={`lp-step tint-${STEP_TINT[step]}`}><Icon size={13} weight="fill" />{step}</span>;
 }
 
 function CellTrail() {
@@ -193,7 +195,7 @@ function Hero() {
     <section className="lp-hero" id="top">
       <div className="lp-grid" aria-hidden="true" />
       <div className="lp-container lp-hero-copy">
-        <a className="lp-chip" href={DEMO_URL} data-reveal><i /> Live demo, no sign-up needed <ArrowRight size={13} /></a>
+        <a className="lp-chip" href={DEMO_URL} data-reveal>Live demo, no sign-up needed <ArrowRight size={13} /></a>
         <h1 data-reveal style={{ '--i': 1 }}>Turn meeting notes into <span>work your team finishes.</span></h1>
         <p data-reveal style={{ '--i': 2 }}>
           Synqra keeps meetings, tasks, boards and reports in one workspace, so every decision leaves the room with an owner and a date.
@@ -321,77 +323,83 @@ function HowItWorks() {
   );
 }
 
-/* ---------- One workflow: the same task, step by step, on hover ---------- */
+/* ---------- One workflow: one task travels across a small board ---------- */
 
-const TASK = 'Write pricing page FAQ copy';
-
-const FLOW = [
+const LANES = [
   {
-    label: 'To do', icon: ListChecks, text: 'A decision becomes a task with an owner and a due date.',
-    ui: (
-      <>
-        <blockquote><ChatCircleText size={15} weight="fill" /> “Sara owns the FAQ copy.”<small>Sprint planning notes</small></blockquote>
-        <dl>
-          <div><dt>Assignee</dt><dd><Avatar initials="SL" /> Sara Lindqvist</dd></div>
-          <div><dt>Due date</dt><dd><CalendarBlank size={14} /> Dec 26</dd></div>
-          <div><dt>Priority</dt><dd className="is-major"><Flag size={14} weight="fill" /> Major</dd></div>
-        </dl>
-      </>
-    ),
+    label: 'To do', others: [['Draft the launch email', 'SL'], ['Plan the beta survey', 'AR']],
+    detail: <blockquote>“Sara owns the FAQ copy.”<small>From the sprint planning notes</small></blockquote>,
   },
   {
-    label: 'In progress', icon: HourglassMedium, text: 'Sara breaks it down. The team sees what is left without asking.',
-    ui: (
+    label: 'In progress', others: [['Fix navigation focus order', 'DO'], ['Finalize hero illustration', 'MC']],
+    detail: (
       <ul>
-        <li className="is-done"><span className="lp-check"><Check size={11} weight="bold" /></span> Collect questions from support</li>
-        <li className="is-done"><span className="lp-check"><Check size={11} weight="bold" /></span> Draft the answers</li>
-        <li><span className="lp-check is-empty" /> Match the plan names</li>
-        <li><span className="lp-check is-empty" /> Add it to the pricing page</li>
+        <li className="is-done"><span className="lp-check"><Check size={11} weight="bold" /></span>Collect questions</li>
+        <li className="is-done"><span className="lp-check"><Check size={11} weight="bold" /></span>Draft the answers</li>
+        <li><span className="lp-check is-empty" />Match the plan names</li>
       </ul>
     ),
   },
   {
-    label: 'In review', icon: Eye, text: 'Feedback stays on the task, not in a chat thread.',
-    ui: (
-      <div className="lp-comments">
-        <div><Avatar initials="MC" /><p><strong>Maya Chen</strong>Shorten the refund answer and it’s good to go.</p></div>
-        <div><Avatar initials="SL" /><p><strong>Sara Lindqvist</strong>Done, it’s two sentences now.</p></div>
-      </div>
-    ),
+    label: 'In review', others: [['Approve new color tokens', 'AR'], ['Testimonial motion spec', 'MC']],
+    detail: <div className="lp-travel-comment"><Avatar initials="MC" /><p><strong>Maya Chen</strong>Shorten the refund answer and it’s good to go.</p></div>,
   },
   {
-    label: 'Done', icon: SealCheck, text: 'Closed with its history, and counted in the sprint report.',
-    ui: (
-      <ol>
-        {[['To do', 'In progress', 'Sara Lindqvist'], ['In progress', 'In review', 'Sara Lindqvist'], ['In review', 'Done', 'Maya Chen']].map(([from, to, who]) => (
-          <li key={to}><StepPill step={from} /><ArrowRight size={12} /><StepPill step={to} /><small>{who}</small></li>
-        ))}
-      </ol>
-    ),
+    label: 'Done', others: [['Set up analytics events', 'RP'], ['Audit button styles', 'MC']],
+    detail: <div className="lp-travel-done"><CheckCircle size={30} weight="fill" /><p><strong>Closed by Maya Chen</strong>Two days before the due date.</p></div>,
   },
 ];
 
 function Workflow() {
   const [active, setActive] = useState(0);
+  const [auto, setAuto] = useState(true);
+  const boardRef = useRef(null);
+  const cardRef = useRef(null);
+  // The task walks through the board on its own until someone points at a column.
+  useEffect(() => {
+    if (!auto || prefersReducedMotion()) return undefined;
+    const timer = setTimeout(() => setActive((value) => (value + 1) % LANES.length), 3200);
+    return () => clearTimeout(timer);
+  }, [active, auto]);
+  useEffect(() => {
+    // On phones the board scrolls sideways; follow the task.
+    const board = boardRef.current;
+    const lane = board.querySelectorAll('.lp-lane')[active];
+    if (board.scrollWidth > board.clientWidth) board.scrollTo({ left: lane.offsetLeft - (board.clientWidth - lane.offsetWidth) / 2, behavior: 'smooth' });
+    // Lifted and tilted while it travels, like a dragged card.
+    if (!prefersReducedMotion()) cardRef.current.animate([{ transform: 'none' }, { transform: 'rotate(2.5deg) scale(1.03)', offset: 0.35 }, { transform: 'none' }], { duration: 650, easing: 'ease-out' });
+  }, [active]);
+  const point = (index) => { setAuto(false); setActive(index); };
   return (
     <section className="lp-section lp-section-white" id="workflow">
       <div className="lp-container">
         <div className="lp-head" data-reveal>
           <h2>One workflow, <span>on every view.</span></h2>
-          <p>Follow one task from a sentence in a meeting to closed. Board, table and reports all use these steps.</p>
+          <p>Follow one task from a sentence in a meeting to closed. The Board, the table and the reports all use these steps.</p>
         </div>
-        <div className="lp-flow" data-reveal>
-          {FLOW.map(({ label, icon: Icon, text, ui }, index) => (
-            <div key={label} tabIndex={0} role="group" aria-label={label} className={`lp-flow-step tint-${STEP_TINT[label]}${index === active ? ' is-active' : ''}`} onPointerEnter={() => setActive(index)} onFocus={() => setActive(index)}>
-              <div className="lp-flow-art" aria-hidden="true" />
-              <div className="lp-flow-head"><Tile icon={Icon} tint={STEP_TINT[label]} /><h3>{label}</h3></div>
-              <div className="lp-window lp-flow-card">
-                <header><strong>{TASK}</strong><StepPill step={label} /></header>
-                {ui}
+        <div className="lp-board-scene" data-reveal>
+          <div className="lp-board" ref={boardRef} onPointerLeave={() => setAuto(true)} onBlur={() => setAuto(true)}>
+            <div className="lp-lanes" style={{ '--lane': active }}>
+              {LANES.map(({ label, others }, index) => {
+                const Icon = STEP_ICON[label];
+                return (
+                  <div key={label} tabIndex={0} role="group" aria-label={label} className={`lp-lane${index === active ? ' is-active' : ''}`} onPointerEnter={() => point(index)} onFocus={() => point(index)}>
+                    <div className={`lp-lane-head tint-${STEP_TINT[label]}`}><Icon size={18} weight="fill" /><h3>{label}</h3></div>
+                    <div className="lp-lane-cards">
+                      {others.map(([title, who]) => <div className="lp-lane-card" key={title}><span>{title}</span><Avatar initials={who} /></div>)}
+                    </div>
+                  </div>
+                );
+              })}
+              <div className="lp-travel">
+                <div className="lp-travel-card" ref={cardRef}>
+                  <strong>Write pricing page FAQ copy</strong>
+                  <div className="lp-travel-detail" key={active}>{LANES[active].detail}</div>
+                  <footer><span><Flag size={14} weight="fill" /> Major</span><span><CalendarBlank size={14} /> Dec 26</span><Avatar initials="SL" /></footer>
+                </div>
               </div>
-              <p className="lp-flow-text">{text}</p>
             </div>
-          ))}
+          </div>
         </div>
       </div>
     </section>

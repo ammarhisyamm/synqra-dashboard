@@ -9,10 +9,11 @@ test('landing page shows the shared workflow and links to the demo and the app',
   await expect(page.getByRole('link', { name: 'Sign in' }).first()).toHaveAttribute('href', '/');
   const flow = page.locator('#workflow');
   for (const step of ['To do', 'In progress', 'In review', 'Done']) await expect(flow.getByRole('heading', { name: step, exact: true })).toBeVisible();
-  // Steps open on hover, no click needed.
+  // The task card follows the pointer to a column, no click needed.
   await flow.getByRole('group', { name: 'In review' }).hover();
   await expect(flow.getByRole('group', { name: 'In review' })).toHaveClass(/is-active/);
   await expect(flow.getByRole('group', { name: 'To do' })).not.toHaveClass(/is-active/);
+  await expect(flow.getByText('Shorten the refund answer', { exact: false })).toBeVisible();
   await page.getByRole('button', { name: /Trim the homepage bundle/ }).click();
   await page.getByRole('button', { name: 'Create 1 task' }).click();
   await expect(page.getByRole('button', { name: 'Added to the Board' })).toBeVisible();
