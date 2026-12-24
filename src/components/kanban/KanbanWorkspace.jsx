@@ -1,3 +1,5 @@
+import { statusFor, workflowPatch } from '../../lib/status';
+import { personInitials } from '../../lib/utils';
 import { localToday } from '../../lib/dates';
 import { useEffect, useMemo, useState } from 'react';
 import {
@@ -14,8 +16,7 @@ import './kanban-workspace.css';
 import './metadata.css';
 
 const todayIso = () => localToday();
-const statusFor = task => task.status || (task.stage === 'Completed' ? 'Resolved' : task.stage === 'In Progress' ? 'In Progress' : task.stage === 'Final' ? 'Review' : 'Open');
-const done = task => task.stage === 'Completed' || statusFor(task) === 'Resolved';
+const done = task => statusFor(task) === 'Done';
 const toDate = value => { const parsed = new Date(`${value || todayIso()}T12:00:00`); return Number.isFinite(parsed.getTime()) ? parsed : new Date(); };
 const iso = value => localToday(value);
 const daysBetween = (start, end) => Math.round((toDate(end) - toDate(start)) / 86400000);
@@ -110,7 +111,7 @@ function SprintCreateModal({ onClose, onCreate }) {
 
 function TaskRow({ readOnly = false, task, onOpen, action, actionLabel, muted = false, draggable = false, onDragStart }) {
   return <div className={`sprint-task-row${muted ? ' muted' : ''}`}>
-    <button className="sprint-task-main" draggable={draggable && !readOnly} onDragStart={onDragStart} onClick={() => onOpen(task)}><span className="task-priority-dot"/><span className="task-key">{task.key || 'TASK'}</span><strong>{task.title}</strong><TaskMeta task={task}/><span className="task-assignee">{task.assignee ? task.assignee.slice(0, 2).toUpperCase() : 'U'}</span></button>
+    <button className="sprint-task-main" draggable={draggable && !readOnly} onDragStart={onDragStart} onClick={() => onOpen(task)}><span className="task-priority-dot"/><span className="task-key">{task.key || 'TASK'}</span><strong>{task.title}</strong><TaskMeta task={task}/><span className="task-assignee">{personInitials(task.assignee)}</span></button>
     {action && <button disabled={readOnly} className="sprint-task-action" onClick={action}>{actionLabel}</button>}
   </div>;
 }
@@ -141,12 +142,23 @@ function SprintPlanning({ readOnly = false, tasks, sprints, onOpen, onUpdateTask
 }
 
 function Timeline({ tasks, onOpen }) {
+  // The window covers the tasks' real dates (start to due) plus today, between 14 and 42 days,
+  // so upcoming work is never cut off at the right edge.
+  const DAY = 86400000;
+  const today = todayIso();
   const dated = tasks.filter(task => task.startDate || task.due);
-  const earliest = dated.length ? dated.reduce((value, task) => Math.min(value, toDate(task.startDate || task.due).getTime()), Infinity) : Date.now();
-  const start = new Date(earliest); start.setHours(12, 0, 0, 0);
-  const dates = Array.from({ length: 14 }, (_, index) => iso(new Date(start.getTime() + index * 86400000)));
+  const times = dated.flatMap(task => [task.startDate, task.due].filter(Boolean).map(value => toDate(value).getTime()));
+  const todayTime = toDate(today).getTime();
+  let first = Math.min(todayTime, ...(times.length ? times : [todayTime]));
+  const last = Math.max(todayTime, ...(times.length ? times : [todayTime]));
+  const length = Math.min(42, Math.max(14, Math.round((last - first) / DAY) + 2));
+  if ((last - first) / DAY + 1 > length) first = Math.max(first, todayTime - 14 * DAY);
+  const start = new Date(first); start.setHours(12, 0, 0, 0);
+  const dates = Array.from({ length }, (_, index) => iso(new Date(start.getTime() + index * DAY)));
+  const columns = { gridTemplateColumns: `repeat(${length}, minmax(36px, 1fr))` };
   const grouped = tasks.reduce((result, task) => { const key = task.epic || 'Ungrouped tasks'; (result[key] ||= []).push(task); return result; }, {});
-  return <section className="timeline-board"><div className="timeline-scroll"><div className="timeline-head"><strong>Task</strong><div>{dates.map(date => <span key={date}>{toDate(date).getDate()}</span>)}</div></div>{Object.entries(grouped).map(([epic, items]) => <div className="timeline-group" key={epic}><strong className="timeline-group-label"><i/>{epic}</strong>{items.map(task => { const taskStart = task.startDate || task.due || dates[0]; const taskEnd = task.due || task.startDate || taskStart; const offset = Math.max(0, Math.min(13, daysBetween(dates[0], taskStart))); const span = Math.max(1, Math.min(14 - offset, daysBetween(taskStart, taskEnd) + 1)); return <div className="timeline-row" key={task.id}><button onClick={() => onOpen(task)}><span className="timeline-key">{task.key || 'TASK'}</span><strong title={task.title}>{task.title}</strong><small>{task.assignee || 'Unassigned'}</small></button><div className="timeline-track">{dates.map(date => <i key={date}/>) }<button className="timeline-bar" style={{ gridColumn: `${offset + 1} / span ${span}` }} onClick={() => onOpen(task)} title={`${task.title} · ${labelDate(taskStart)} – ${labelDate(taskEnd)}`}>{span > 2 && task.title}</button></div></div>; })}</div>)}</div></section>;
+  const head = date => { const value = toDate(date); return value.getDate() === 1 || date === dates[0] ? new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' }).format(value) : value.getDate(); };
+  return <section className="timeline-board"><div className="timeline-scroll"><div className="timeline-head"><strong>Task</strong><div style={columns}>{dates.map(date => <span key={date} className={date === today ? 'is-today' : ''}>{head(date)}</span>)}</div></div>{Object.entries(grouped).map(([epic, items]) => <div className="timeline-group" key={epic}><strong className="timeline-group-label"><i/>{epic}</strong>{items.map(task => { const taskStart = task.startDate || task.due || dates[0]; const taskEnd = task.due || task.startDate || taskStart; const rawOffset = daysBetween(dates[0], taskStart); const offset = Math.max(0, Math.min(length - 1, rawOffset)); const span = Math.max(1, Math.min(length - offset, daysBetween(taskStart, taskEnd) + 1 - Math.max(0, -rawOffset))); return <div className="timeline-row" key={task.id}><button onClick={() => onOpen(task)}><span className="timeline-key">{task.key || 'TASK'}</span><strong title={task.title}>{task.title}</strong><small>{task.assignee || 'Unassigned'}</small></button><div className="timeline-track" style={columns}>{dates.map(date => <i key={date} className={date === today ? 'is-today' : ''}/>) }<button className="timeline-bar" style={{ gridColumn: `${offset + 1} / span ${span}` }} onClick={() => onOpen(task)} title={`${task.title} · ${labelDate(taskStart)} – ${labelDate(taskEnd)}`}>{span > 2 && task.title}</button></div></div>; })}</div>)}</div></section>;
 }
 
 export function KanbanWorkspace({ readOnly = false, project, team = [], reviews, sprints = [], metadata = [], projectId, updateReview, createSprint, updateSprint, refreshMetadata, setModal, onOpen, requestConfirm, onToast, onProjectClick }) {
@@ -193,11 +205,11 @@ export function KanbanWorkspace({ readOnly = false, project, team = [], reviews,
 
   const hasFilters = Boolean(search || assignees.length || statuses.length || priorities.length || epicFilter.length || featureFilter.length || labelFilter.length);
   const activeFilterCount = assignees.length + statuses.length + priorities.length + epicFilter.length + featureFilter.length + labelFilter.length;
-  const drop = stage => ({ onDragOver: event => event.preventDefault(), onDrop: event => { event.preventDefault(); if (dragId && !readOnly) updateReview(dragId, { stage }); setDragId(null); } });
+  const drop = stage => ({ onDragOver: event => event.preventDefault(), onDrop: event => { event.preventDefault(); if (dragId && !readOnly) updateReview(dragId, workflowPatch(stage)); setDragId(null); } });
   const clear = () => { setSearch(''); setAssignees([]); setStatuses([]); setPriorities([]); setEpicFilter([]); setFeatureFilter([]); setLabelFilter([]); };
   const openMetadata = type => { setMetadataType(type); setMetadataOpen(true); };
 
-  const statusChoices = ['Open', 'In Progress', 'Review', 'Resolved', 'Rejected'];
+  const statusChoices = STAGES;
   const epicColor = name => activeMetadata.find(item => item.type === 'epic' && item.name === name)?.color;
   const labelColor = name => activeMetadata.find(item => item.type === 'label' && item.name === name)?.color || '#111b30';
 
@@ -214,7 +226,7 @@ export function KanbanWorkspace({ readOnly = false, project, team = [], reviews,
               <span className="team-avatar-stack">
                 {owners.slice(0, 3).map((o, idx) => (
                   <span key={o} className={`mini-avatar avatar-bg-${idx % 3}`}>
-                    {String(o).slice(0, 2).toUpperCase()}
+                    {personInitials(o)}
                   </span>
                 ))}
               </span>
@@ -278,8 +290,8 @@ export function KanbanWorkspace({ readOnly = false, project, team = [], reviews,
       </div>
     </div>
 
-    {view === 'board' && <div className="kanban-board-grid">{STAGES.map((stage, stageIndex) => { const items = filtered.filter(task => task.stage === stage); return <section className={`kanban-stage tint-${STAGE_TINTS[stageIndex]}`} key={stage} {...drop(stage)}><header><strong><i className="kanban-stage-dot" aria-hidden="true"/>{stage}</strong><span>{items.length}</span></header><div className="kanban-stage-body">{items.map(task => { const overdue = task.due && task.due < todayIso() && !done(task); return <article className="kanban-work-card" key={task.id} draggable={!readOnly} onDragStart={() => setDragId(task.id)} onDragEnd={() => setDragId(null)} onClick={() => onOpen(task)}><div className="kanban-card-top"><span className="kanban-card-key">{task.key || 'TASK'}</span>{task.area && <span className="kanban-card-area">{task.area}</span>}</div><strong className="kanban-card-title" title={task.title}>{task.title}</strong><TaskMeta task={task}/><footer><span className={`priority-chip priority-${String(task.priority || 'Minor').toLowerCase()}`}><Flag size={11} weight="fill"/>{task.priority || 'Minor'}</span>{task.due && <span className={`kanban-card-due${overdue ? ' overdue' : ''}`} title={overdue ? 'Overdue' : 'Due date'}><CalendarBlank size={12}/>{labelDate(task.due)}</span>}<span className="task-avatar" title={task.assignee || 'Unassigned'}>{task.assignee ? task.assignee.slice(0, 1).toUpperCase() : '?'}</span></footer></article>; })}{!items.length && <p className="kanban-stage-empty">No tasks</p>}</div><button disabled={readOnly} className="kanban-add-card" onClick={() => setModal('review')}><Plus size={15}/> Add task</button></section>; })}</div>}
-    {view === 'list' && <div className="kanban-list-view">{STAGES.map(stage => <section key={stage}><header><strong>{stage}</strong><span>{filtered.filter(task => task.stage === stage).length}</span></header>{filtered.filter(task => task.stage === stage).map(task => <TaskRow readOnly={readOnly} key={task.id} task={task} onOpen={onOpen}/>)}</section>)}</div>}
+    {view === 'board' && <div className="kanban-board-grid">{STAGES.map((stage, stageIndex) => { const items = filtered.filter(task => statusFor(task) === stage); return <section className={`kanban-stage tint-${STAGE_TINTS[stageIndex]}`} key={stage} {...drop(stage)}><header><strong><i className="kanban-stage-dot" aria-hidden="true"/>{stage}</strong><span>{items.length}</span></header><div className="kanban-stage-body">{items.map(task => { const overdue = task.due && task.due < todayIso() && !done(task); return <article className="kanban-work-card" key={task.id} draggable={!readOnly} onDragStart={() => setDragId(task.id)} onDragEnd={() => setDragId(null)} onClick={() => onOpen(task)}><div className="kanban-card-top"><span className="kanban-card-key">{task.key || 'TASK'}</span>{task.area && <span className="kanban-card-area">{task.area}</span>}</div><strong className="kanban-card-title" title={task.title}>{task.title}</strong><TaskMeta task={task}/><footer><span className={`priority-chip priority-${String(task.priority || 'Minor').toLowerCase()}`}><Flag size={11} weight="fill"/>{task.priority || 'Minor'}</span>{task.due && <span className={`kanban-card-due${overdue ? ' overdue' : ''}`} title={overdue ? 'Overdue' : 'Due date'}><CalendarBlank size={12}/>{labelDate(task.due)}</span>}<span className="task-avatar" title={task.assignee || 'Unassigned'}>{personInitials(task.assignee)}</span></footer></article>; })}{!items.length && <p className="kanban-stage-empty">No tasks</p>}</div><button disabled={readOnly} className="kanban-add-card" onClick={() => setModal('review')}><Plus size={15}/> Add task</button></section>; })}</div>}
+    {view === 'list' && <div className="kanban-list-view">{STAGES.map(stage => <section key={stage}><header><strong>{stage}</strong><span>{filtered.filter(task => statusFor(task) === stage).length}</span></header>{filtered.filter(task => statusFor(task) === stage).map(task => <TaskRow readOnly={readOnly} key={task.id} task={task} onOpen={onOpen}/>)}</section>)}</div>}
     {view === 'planning' && <SprintPlanning readOnly={readOnly} tasks={filtered} sprints={sprints} onOpen={onOpen} onUpdateTask={updateReview} onUpdateSprint={updateSprint} onCreateSprint={createSprint}/>}
     {view === 'timeline' && <Timeline tasks={filtered} onOpen={onOpen}/>}
     {metadataOpen && <MetadataManager readOnly={readOnly} initialType={metadataType} projectId={projectId} projectName={project?.name} metadata={metadata} taskCounts={taskCounts} onClose={() => setMetadataOpen(false)} onRefresh={refreshMetadata} requestConfirm={requestConfirm} onToast={onToast}/>}

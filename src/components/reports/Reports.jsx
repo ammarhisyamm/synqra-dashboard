@@ -1,8 +1,11 @@
+import { personInitials } from '../../lib/utils';
+import { ProjectMark } from '../layout/Shell';
 import { useEffect, useMemo, useState } from 'react';
 import { ArrowRight, CaretDown as ChevronDown, ChartBar, ChartDonut, ChartLineUp, ChartPieSlice, Clock, Flag, FolderSimple, Gauge, ListChecks, Lightning, ArrowCounterClockwise as RotateCcw, Timer, TrendDown, TrendUp, UsersThree, Warning as TriangleAlert, CheckCircle as CheckCircle2, XCircle } from '@phosphor-icons/react';
 import { REPORT_COLORS, statusFor } from '../../lib/helpers';
 import { activeReviews, isResolved, portfolioProjects, taskOverview, sprintTasks, sprintStats, statusCounts, priorityCounts, teamWorkload, hoursTotals, formatHours } from '../../lib/reports';
-import { localToday, slashDate } from '../../lib/dates';
+import { localToday, slashDate, rangeLabel } from '../../lib/dates';
+const shortDayLabel = iso => new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' }).format(new Date(`${iso}T12:00:00`));
 import { reportsApi } from '../../api/reports';
 import { AppSelect } from '../common/AppSelect';
 import { Wave } from '../Wave.jsx';
@@ -13,10 +16,11 @@ export const RAG_META = {
   'At Risk': { color: REPORT_COLORS.warning, Icon: TriangleAlert },
   Delayed: { color: REPORT_COLORS.danger, Icon: XCircle }
 };
+export const ragText = value => value === 'On Track' ? 'On track' : value === 'At Risk' ? 'At risk' : value;
 export function RagPill({ value }) {
   const meta = RAG_META[value] || RAG_META['On Track'];
   const Icon = meta.Icon;
-  return <span className={`rag ${value.toLowerCase().replace(' ', '-')}`}><Icon size={14}/> {value}</span>;
+  return <span className={`rag ${value.toLowerCase().replace(' ', '-')}`}><Icon size={14}/> {ragText(value)}</span>;
 }
 export function KpiCard({ label, value, icon: Icon, tone = 'slate', hint }) {
   return <article className={`kpi-card tint-${tone}`}><span className="kpi-icon" aria-hidden="true"><Icon size={18}/></span><div><span>{label}</span><strong>{value}</strong>{hint && <small>{hint}</small>}</div></article>;
@@ -60,7 +64,7 @@ export function BurndownChart({ days }) {
   const labelIdx = days.length > 4 ? [0, Math.floor(days.length / 3), Math.floor(days.length * 2 / 3), last] : days.map((_, i) => i);
   return <svg className="chart" viewBox={`0 0 ${width} ${height}`} role="img" aria-label={`Sprint burndown: ${days[last]?.remaining ?? 0} tasks remaining`}>
     {ticks.map(t => <g key={t}><line x1={padL} x2={width - padR} y1={y(t)} y2={y(t)} className="chart-grid" /><text x={padL - 8} y={y(t) + 4} textAnchor="end">{t}</text></g>)}
-    {labelIdx.map(i => <text key={i} x={x(i)} y={height - 6} textAnchor="middle">{days[i].date.slice(5)}</text>)}
+    {labelIdx.map(i => <text key={i} x={x(i)} y={height - 6} textAnchor="middle">{shortDayLabel(days[i].date)}</text>)}
     <path d={wash} fill={REPORT_COLORS.accent} opacity="0.05" />
     <path d={line(days.map(d => d.ideal))} fill="none" stroke={REPORT_COLORS.muted} strokeWidth="1.5" strokeDasharray="5 4" />
     <path d={line(remaining)} fill="none" stroke={REPORT_COLORS.accent} strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
@@ -95,6 +99,8 @@ export function CfdChart({ points }) {
     {points.map((p, i) => <g key={i} className="chart-point"><rect x={x(i) - 16} y={padT} width="32" height={height - padT - padB} fill="transparent" /><title>{`${p.label}: ${p.done} done · ${p.active} in progress · ${p.todo} to do`}</title></g>)}
   </svg>;
 }
+const WORKFLOW_COLORS = { 'To do': REPORT_COLORS.muted, 'In progress': REPORT_COLORS.info, 'In review': REPORT_COLORS.accent, Done: REPORT_COLORS.success };
+
 export function Reports({ reviews, projects, sprints, projectName, onRefresh, onOpen, updatedAt }) {
   const updatedSecs = updatedAt ? Math.max(0, Math.round((Date.now() - updatedAt) / 1000)) : null;
   const [tab, setTab] = useState('portfolio');
@@ -135,7 +141,7 @@ export function Reports({ reviews, projects, sprints, projectName, onRefresh, on
   const cfd = useMemo(() => projectSprints.map(sprint => {
     const items = sprintTasks(teamReviews, sprint);
     const done = items.filter(isResolved).length;
-    const active = items.filter(r => !isResolved(r) && (r.stage === 'In Progress' || r.stage === 'Review')).length;
+    const active = items.filter(r => ['In progress', 'In review'].includes(statusFor(r))).length;
     return { label: sprint.name, done, active, todo: items.length - done - active };
   }), [projectSprints, teamReviews]);
   const statusData = useMemo(() => statusCounts(teamReviews), [teamReviews]);
@@ -160,13 +166,13 @@ export function Reports({ reviews, projects, sprints, projectName, onRefresh, on
     {tab === 'portfolio' && <>
       <div className="kpi-row"><KpiCard label="Total projects" value={portfolio.length} icon={FolderSimple}/><KpiCard label="On track" value={ragCounts['On Track']} icon={CheckCircle2} tone="emerald"/><KpiCard label="At risk" value={ragCounts['At Risk']} icon={TriangleAlert} tone="amber"/><KpiCard label="Delayed" value={ragCounts.Delayed} icon={XCircle} tone="rose"/></div>
       <div className="report-grid-2">
-        <div className="rail-card report-card"><h2><ChartDonut size={17}/> Projects by status</h2><p>RAG status across your projects</p><div className="donut-split"><Donut size={148} thickness={18} label={portfolio.length === 1 ? 'project' : 'projects'} segments={[{ label: 'On Track', value: ragCounts['On Track'], color: REPORT_COLORS.success }, { label: 'At Risk', value: ragCounts['At Risk'], color: REPORT_COLORS.warning }, { label: 'Delayed', value: ragCounts.Delayed, color: REPORT_COLORS.danger }]} /><div className="donut-legend counts">{[['On Track', REPORT_COLORS.success], ['At Risk', REPORT_COLORS.warning], ['Delayed', REPORT_COLORS.danger]].map(([name, color]) => <span key={name}><i style={{ background: color }}/>{name}<b>{ragCounts[name]}</b></span>)}</div></div></div>
+        <div className="rail-card report-card"><h2><ChartDonut size={17}/> Projects by status</h2><p>RAG status across your projects</p><div className="donut-split"><Donut size={148} thickness={18} label={portfolio.length === 1 ? 'project' : 'projects'} segments={[{ label: 'On track', value: ragCounts['On Track'], color: REPORT_COLORS.success }, { label: 'At risk', value: ragCounts['At Risk'], color: REPORT_COLORS.warning }, { label: 'Delayed', value: ragCounts.Delayed, color: REPORT_COLORS.danger }]} /><div className="donut-legend counts">{[['On Track', REPORT_COLORS.success], ['At Risk', REPORT_COLORS.warning], ['Delayed', REPORT_COLORS.danger]].map(([name, color]) => <span key={name}><i style={{ background: color }}/>{ragText(name)}<b>{ragCounts[name]}</b></span>)}</div></div></div>
         <div className="rail-card report-card task-overview-card"><h2><Gauge size={17}/> Task overview</h2><p>Progress across every task in scope</p><div className="report-progress-head"><span>Overall progress</span><span>{Math.round(overview.progress * 1000) / 10}%</span></div><div className="progress report-progress"><span style={{ width: `${overview.progress * 100}%` }}/></div><div className="report-stats"><div className="tint-slate"><i><ListChecks size={18}/></i><strong>{overview.total}</strong><span>Total tasks</span></div><div className="tint-emerald"><i><CheckCircle2 size={18}/></i><strong>{overview.done}</strong><span>Completed</span></div><div className="tint-sky"><i><TrendUp size={18}/></i><strong>{overview.inProgress}</strong><span>In progress</span></div><div className="tint-rose"><i><Clock size={18}/></i><strong>{overview.overdue}</strong><span>Overdue</span></div></div></div>
       </div>
       <div className="rail-card report-table-card"><h2><Lightning size={17}/> Project health</h2><div className="table-wrap"><table><thead><tr><th>Project</th><th>Status</th><th>Tasks</th><th>Done</th><th>Overdue</th><th>Progress</th><th>Active Sprint</th><th>Reason</th></tr></thead><tbody>{portfolio.map(p => {
         const pct = Math.round(p.progress * 100);
         const activeSprint = sprints.find(s => (s.projectId || 'default') === p.id && s.status === 'active');
-        return <tr key={p.id}><td><span className="project-cell"><span className="avatar report-avatar">{p.name.slice(0, 2).toUpperCase()}</span><strong>{p.name}</strong></span></td><td><RagPill value={p.status}/></td><td>{p.tasks}</td><td className="num-done">{p.done}</td><td className={p.overdue ? 'num-overdue' : ''}>{p.overdue}</td><td><span className="health-progress"><span className="progress"><span style={{ width: `${pct}%` }}/></span>{pct}%</span></td><td>{activeSprint ? activeSprint.name : '—'}</td><td>{p.tasks === 0 ? 'No tasks yet' : p.overdue > 0 ? `Only ${pct}% complete` : `${pct}% complete`}</td></tr>;
+        return <tr key={p.id}><td><span className="project-cell"><ProjectMark project={p} size="md"/><strong>{p.name}</strong></span></td><td><RagPill value={p.status}/></td><td>{p.tasks}</td><td className="num-done">{p.done}</td><td className={p.overdue ? 'num-overdue' : ''}>{p.overdue}</td><td><span className="health-progress"><span className="progress"><span style={{ width: `${pct}%` }}/></span>{pct}%</span></td><td>{activeSprint ? activeSprint.name : '—'}</td><td>{p.tasks === 0 ? 'No tasks yet' : p.overdue > 0 ? `Only ${pct}% complete` : `${pct}% complete`}</td></tr>;
       })}</tbody></table></div></div>
     </>}
     {tab === 'scrum' && <>
@@ -185,17 +191,17 @@ export function Reports({ reviews, projects, sprints, projectName, onRefresh, on
         const pct = stats.total ? Math.round(stats.done / stats.total * 100) : 0;
         const open = expandedSprint === sprint.id;
         const items = open ? sprintTasks(teamReviews, sprint) : [];
-        return <div className="rail-card sprint-row" key={sprint.id}><button className="sprint-row-head" onClick={() => setExpandedSprint(open ? null : sprint.id)}><ChevronDown size={16} className={open ? 'open' : ''}/><div><strong>{sprint.name}</strong><StatusPill value={sprint.status === 'active' ? 'In Progress' : sprint.status === 'completed' ? 'Resolved' : 'Open'}/><small>{sprint.startDate || '—'} → {sprint.endDate || '—'} · {stats.done}/{stats.total} tasks</small></div><div className="sprint-row-stats"><span>Estimate<strong>{formatHours(stats.est)}</strong></span><span className="progress"><span style={{ width: `${pct}%` }}/></span><span>{pct}%</span></div></button>{open && <div className="sprint-row-tasks">{items.length ? items.map(r => <button key={r.id} onClick={() => onOpen(r)}><span className="dot"/><span><strong>{r.key ? `${r.key} ` : ''}{r.title}</strong><small>{r.area} · {statusFor(r)}</small></span><ArrowRight size={15}/></button>) : <p>No tasks in this sprint.</p>}</div>}</div>;
+        return <div className="rail-card sprint-row" key={sprint.id}><button className="sprint-row-head" onClick={() => setExpandedSprint(open ? null : sprint.id)}><ChevronDown size={16} className={open ? 'open' : ''}/><div><strong>{sprint.name}</strong><StatusPill value={sprint.status === 'active' ? 'Active' : sprint.status === 'completed' ? 'Completed' : 'Planned'}/><small>{rangeLabel(sprint.startDate, sprint.endDate)} · {stats.done}/{stats.total} tasks</small></div><div className="sprint-row-stats"><span>Estimate<strong>{formatHours(stats.est)}</strong></span><span className="progress"><span style={{ width: `${pct}%` }}/></span><span>{pct}%</span></div></button>{open && <div className="sprint-row-tasks">{items.length ? items.map(r => <button key={r.id} onClick={() => onOpen(r)}><span className="dot"/><span><strong>{r.key ? `${r.key} ` : ''}{r.title}</strong><small>{r.area} · {statusFor(r)}</small></span><ArrowRight size={15}/></button>) : <p>No tasks in this sprint.</p>}</div>}</div>;
       })}
     </>}
     {tab === 'tasks' && <>
       <div className="kpi-row"><KpiCard label="Total tasks" value={teamReviews.length} icon={ListChecks}/><KpiCard label="Overdue" value={teamReviews.filter(r => r.due && r.due < today && !isResolved(r)).length} icon={Clock} tone="rose"/><KpiCard label="Estimated hours" value={formatHours(hours.est)} icon={Timer} tone="sky"/><KpiCard label="Resolved" value={teamReviews.filter(isResolved).length} icon={CheckCircle2} tone="emerald"/></div>
       <div className="report-grid-2">
-        <div className="rail-card report-card"><h2><ChartPieSlice size={17}/> Task status</h2><p>Distribution of tasks by phase</p><div className="donut-split"><Donut size={148} thickness={18} label={teamReviews.length === 1 ? 'task' : 'tasks'} segments={statusData.map((s, i) => ({ label: s.stage, value: s.count, color: [REPORT_COLORS.accent, REPORT_COLORS.info, REPORT_COLORS.warning, REPORT_COLORS.muted, REPORT_COLORS.success, REPORT_COLORS.danger][i % 6] }))} /><div className="donut-legend counts">{statusData.map((s, i) => <span key={s.stage}><i style={{ background: [REPORT_COLORS.accent, REPORT_COLORS.info, REPORT_COLORS.warning, REPORT_COLORS.muted, REPORT_COLORS.success, REPORT_COLORS.danger][i % 6] }}/>{s.stage}<b>{s.count}</b></span>)}</div></div></div>
+        <div className="rail-card report-card"><h2><ChartPieSlice size={17}/> Tasks by status</h2><p>Where tasks sit in the workflow</p><div className="donut-split"><Donut size={148} thickness={18} label={teamReviews.length === 1 ? 'task' : 'tasks'} segments={statusData.map(s => ({ label: s.stage, value: s.count, color: WORKFLOW_COLORS[s.stage] }))} /><div className="donut-legend counts">{statusData.map(s => <span key={s.stage}><i style={{ background: WORKFLOW_COLORS[s.stage] }}/>{s.stage}<b>{s.count}</b></span>)}</div></div></div>
         <div className="rail-card report-card"><h2><Flag size={17}/> Priority</h2><p>Tasks per priority level</p><div className="hbar-list">{priorityData.map(p => { const total = Math.max(1, priorityData.reduce((sum, x) => sum + x.count, 0)); const tone = p.priority === 'Blocker' ? 'rose' : p.priority === 'Major' ? 'amber' : 'sky'; return <div className={`hbar-row tint-${tone}`} key={p.priority}><div className="hbar-label"><span>{p.priority}</span><b>{p.count}</b><small>{Math.round(p.count / total * 100)}%</small></div><div className="hbar-track"><i style={{ width: `${p.count / total * 100}%` }}/></div></div>; })}</div></div>
       </div>
-      <div className="rail-card report-card"><h2><UsersThree size={17}/> Team workload</h2><p>Tasks and estimated hours per person</p>{workloadRows.length ? <div className="team-rows">{workloadRows.map(w => { const max = Math.max(1, ...workloadRows.map(x => x.tasks)); return <div className="team-row-full" key={w.name}><span className="avatar">{w.name.slice(0, 2).toUpperCase()}</span><div className="team-row-main"><div className="team-row-text"><strong>{w.name}</strong><small>{w.tasks} {w.tasks === 1 ? 'task' : 'tasks'} · {formatHours(w.est)} estimated</small></div><div className="hbar-track"><i style={{ width: `${w.tasks / max * 100}%` }}/></div></div></div>; })}</div> : <Empty text="No assigned work yet."/>}</div>
-      <div className="rail-card report-table-card"><div className="report-table-head"><h2><ListChecks size={17}/> Task List ({taskRows.length} tasks)</h2><label className="overdue-toggle"><input type="checkbox" checked={overdueOnly} onChange={e => setOverdueOnly(e.target.checked)}/> Show overdue only</label></div><div className="table-wrap task-list-table-wrap"><table className="task-list-table"><thead><tr><th>Task</th><th>Status</th><th>Priority</th><th>Assignee</th><th>Due Date</th><th>Estimate</th></tr></thead><tbody>{taskRows.map(r => <tr key={r.id}><td><small className="row-description">{r.key || ''}</small><strong>{r.title}</strong></td><td><StatusPill value={statusFor(r)}/></td><td><Priority value={r.priority}/></td><td>{r.assignee || '—'}</td><td className={r.due && r.due < today && !isResolved(r) ? 'num-overdue' : ''}>{r.due ? slashDate(r.due) : '—'}</td><td>{r.estimateHours != null ? formatHours(r.estimateHours) : '—'}</td></tr>)}</tbody></table></div></div>
+      <div className="rail-card report-card"><h2><UsersThree size={17}/> Team workload</h2><p>Tasks and estimated hours per person</p>{workloadRows.length ? <div className="team-rows">{workloadRows.map(w => { const max = Math.max(1, ...workloadRows.map(x => x.tasks)); return <div className="team-row-full" key={w.name}><span className="avatar">{personInitials(w.name)}</span><div className="team-row-main"><div className="team-row-text"><strong>{w.name}</strong><small>{w.tasks} {w.tasks === 1 ? 'task' : 'tasks'} · {formatHours(w.est)} estimated</small></div><div className="hbar-track"><i style={{ width: `${w.tasks / max * 100}%` }}/></div></div></div>; })}</div> : <Empty text="No assigned work yet."/>}</div>
+      <div className="rail-card report-table-card"><div className="report-table-head"><h2><ListChecks size={17}/> Task list ({taskRows.length} tasks)</h2><label className="overdue-toggle"><input type="checkbox" checked={overdueOnly} onChange={e => setOverdueOnly(e.target.checked)}/> Show overdue only</label></div><div className="table-wrap task-list-table-wrap"><table className="task-list-table"><thead><tr><th>Task</th><th>Status</th><th>Priority</th><th>Assignee</th><th>Due Date</th><th>Estimate</th></tr></thead><tbody>{taskRows.map(r => <tr key={r.id}><td><small className="row-description">{r.key || ''}</small><strong>{r.title}</strong></td><td><StatusPill value={statusFor(r)}/></td><td><Priority value={r.priority}/></td><td>{r.assignee || '—'}</td><td className={r.due && r.due < today && !isResolved(r) ? 'num-overdue' : ''}>{r.due ? slashDate(r.due) : '—'}</td><td>{r.estimateHours != null ? formatHours(r.estimateHours) : '—'}</td></tr>)}</tbody></table></div></div>
     </>}
   </section>;
 }

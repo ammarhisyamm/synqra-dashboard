@@ -1,15 +1,10 @@
+import { personInitials } from '../../lib/utils';
 import { useState } from 'react';
 import * as Menu from '@radix-ui/react-dropdown-menu';
 import { CaretDown as ChevronDown, Check } from '@phosphor-icons/react';
 import './MultiCheckSelect.css';
 
-function initials(name) {
-  const clean = String(name || '').trim();
-  if (!clean) return 'U';
-  const parts = clean.split(/\s+/);
-  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
-}
+const initials = personInitials;
 
 export function MultiCheckSelect({ values = [], options = [], onChange, ariaLabel, placeholder = 'Select…', className = '', icon: Icon, prefix, renderOption, emptyLabel = 'No options', disabled = false }) {
   const [open, setOpen] = useState(false);

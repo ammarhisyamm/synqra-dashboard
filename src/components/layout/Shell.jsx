@@ -1,3 +1,4 @@
+import { personInitials } from '../../lib/utils';
 import { useEffect, useRef, useState } from 'react';
 import {
   Archive, ArrowRight, Bell, CalendarBlank as CalendarDays, CalendarPlus, Check,
@@ -40,7 +41,7 @@ function anchorStyle(anchor, collapsed) {
 }
 
 export function Sidebar({ page, setPage, menuOpen, setMenuOpen, collapsed, onMenuClick, user, onSignOut, project, projects = [], onSelectProject, onNewProject, onBrowseProjects, projectMenu, canCreateProject = true }) {
-  const workspace = [["Overview", Home], ["My Work", Briefcase], ["All Reviews", MessageCircle], ["Meetings", CalendarDays], ["Board", KanbanSquare], ["Reports", ChartBar], ["Archive", Archive]];
+  const workspace = [["Overview", Home], ["My Work", Briefcase], ["All Tasks", MessageCircle], ["Meetings", CalendarDays], ["Board", KanbanSquare], ["Reports", ChartBar], ["Archive", Archive]];
   const [accountOpen, setAccountOpen] = useState(false);
   const moreRef = useRef(null);
   const go = name => { setPage(name); setMenuOpen(false); };
@@ -73,7 +74,7 @@ export function Sidebar({ page, setPage, menuOpen, setMenuOpen, collapsed, onMen
         {['super_admin','admin'].includes(user.role) && <button title="Admin Management" aria-current={page === 'Admin' ? 'page' : undefined} className={page === 'Admin' ? 'active' : ''} onClick={() => go('Admin')}><ShieldCheck size={18} weight={page === 'Admin' ? 'fill' : 'regular'}/><span>Admin Management</span></button>}
       </nav>
       <div className="user-card-wrap">
-        <button className="user-card" title={user.name} aria-haspopup="menu" aria-expanded={accountOpen} onClick={() => setAccountOpen(open => !open)}><div className="avatar avatar-dark">{user.name.slice(0,2).toUpperCase()}</div><div><strong>{user.name}</strong><small>{user.email}</small></div><MoreVertical size={16}/></button>
+        <button className="user-card" title={user.name} aria-haspopup="menu" aria-expanded={accountOpen} onClick={() => setAccountOpen(open => !open)}><div className="avatar avatar-dark">{personInitials(user.name)}</div><div><strong>{user.name}</strong><small>{user.email}</small></div><MoreVertical size={16}/></button>
         {accountOpen && <AccountMenu user={user} onClose={() => setAccountOpen(false)} onSignOut={() => { setAccountOpen(false); onSignOut(); }}/>}
       </div>
     </div>

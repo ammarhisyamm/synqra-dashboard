@@ -724,7 +724,7 @@ body { color: var(--ui-text); -webkit-font-smoothing: antialiased; }
 
 /* Board: roomier columns, clamped card titles, due dates */
 .app-shell .kanban-board-grid {
-  grid-template-columns: repeat(5, minmax(272px, 1fr));
+  grid-template-columns: repeat(4, minmax(250px, 1fr));
   gap: 14px;
   align-items: start;
   overflow-x: auto;
@@ -1003,3 +1003,56 @@ body { color: var(--ui-text); -webkit-font-smoothing: antialiased; }
 .app-shell .velocity-bars span { width: 100%; max-width: 22px; min-height: 2px; border-radius: 4px 4px 0 0; transition: opacity .12s ease; }
 .app-shell .velocity-bars:hover span { opacity: .6; }
 .app-shell .velocity-bars span:hover { opacity: 1; }
+
+/* ---------- Demo mode ---------- */
+.demo-banner {
+  display: flex; align-items: center; gap: 10px;
+  padding: 8px 20px;
+  border-bottom: 1px solid var(--tint-violet-bg);
+  background: var(--tint-violet-bg);
+  color: var(--tint-violet-fg);
+  font-size: 12.5px;
+}
+.demo-banner > span { flex: 1; min-width: 0; color: #4c3a9e; }
+.demo-banner strong { margin-right: 6px; font-weight: 600; color: var(--tint-violet-fg); }
+.demo-banner .text-button { color: var(--tint-violet-fg); font-weight: 600; font-size: 12.5px; white-space: nowrap; }
+.demo-banner .text-button:hover { text-decoration: underline; }
+@media (max-width: 650px) { .demo-banner > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .demo-banner > span > span { display: none; } }
+.auth-demo-link { display: block; margin: 10px auto 0; text-align: center; color: var(--ui-text, #111b30); font-size: 12px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+
+/* ---------- Meeting notes and action table ---------- */
+.notes-lines li.note-heading { margin-top: 6px; font-size: 12px; font-weight: 600; letter-spacing: .02em; color: var(--ui-text, #111b30); }
+.notes-lines li.note-heading:first-child { margin-top: 0; }
+.notes-lines li.note-bullet { position: relative; padding-left: 16px; }
+.notes-lines li.note-bullet::before { content: ''; position: absolute; left: 4px; top: .7em; width: 4px; height: 4px; border-radius: 50%; background: currentColor; opacity: .55; }
+.meeting-action-table th:nth-child(1) { width: 34%; }
+.meeting-action-table th:nth-child(2) { width: 24%; }
+.meeting-action-table th:nth-child(3), .meeting-action-table th:nth-child(4) { width: 15%; }
+.meeting-action-table th:nth-child(5) { width: 12%; }
+.meeting-action-table td[data-label="Due"] { white-space: nowrap; }
+/* Keep the labels column in list rows even when a task has no labels, so avatars stay aligned. */
+@media (min-width: 721px) { .app-shell .sprint-task-main .kanban-task-meta:empty { display: block; } }
+.app-shell .timeline-head span.is-today { color: var(--tint-violet-fg); font-weight: 600; }
+.app-shell .timeline-track > i.is-today { background: color-mix(in srgb, var(--tint-violet-bg) 70%, transparent); border-left-color: var(--tint-violet-fg); }
+.app-shell .timeline-head span { white-space: nowrap; }
+.app-shell .timeline-track > i, .app-shell .timeline-track > .timeline-bar { grid-row: 1; }
+
+/* ---------- Small screens: toolbars stay on one scrollable row ---------- */
+@media (max-width: 720px) {
+  .app-shell .kanban-header-bar .kanban-toolbar-actions { display: flex; flex-wrap: nowrap; gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 0 0 2px; }
+  .app-shell .kanban-header-bar .kanban-toolbar-actions::-webkit-scrollbar { display: none; }
+  .app-shell .kanban-header-bar .kanban-toolbar-actions > .toolbar-select,
+  .app-shell .kanban-header-bar .kanban-toolbar-actions > .toolbar-meta-trigger { flex: 0 0 auto; width: auto; max-width: none; min-width: max-content; }
+  .app-shell .kanban-header-bar .toolbar-select .app-select-trigger { width: auto; min-width: max-content; }
+  .app-shell .kanban-header-bar .toolbar-meta-trigger > span:not(.toolbar-count),
+  .app-shell .kanban-header-bar .app-select-label { display: inline; }
+}
+@media (max-width: 650px) {
+  .app-shell .review-kpis article:last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .app-shell .reviews-page .heading-actions .secondary-button { flex: 0 0 44px; }
+}
+
+/* Overview workflow: one card per step */
+.app-shell .stage-grid.stage-grid-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@media (max-width: 1280px) { .app-shell .stage-grid.stage-grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 520px) { .app-shell .stage-grid.stage-grid-4 { grid-template-columns: 1fr; } }

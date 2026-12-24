@@ -5,13 +5,9 @@ import { formatHours, isResolved } from '../../lib/reports';
 import { dateLabel, localToday } from '../../lib/dates';
 import { StatusPill, MetricCard, PageHeading, Priority } from '../common/ui';
 
-const groups = ['In Progress', 'To Do', 'Done'];
-
-function groupFor(review) {
-  if (isResolved(review) || review.stage === 'Completed' || statusFor(review) === 'Resolved') return 'Done';
-  if (review.stage === 'In Progress' || statusFor(review) === 'In Progress' || statusFor(review) === 'Review') return 'In Progress';
-  return 'To Do';
-}
+// Same steps as the Board, with active work first.
+const groups = ['In progress', 'In review', 'To do', 'Done'];
+const groupFor = review => statusFor(review);
 
 export function MyWork({ readOnly = false, reviews = [], user, onOpen, onCreateTask }) {
   const today = localToday();
