@@ -107,13 +107,13 @@ function Nav() {
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
   useEffect(() => {
-    if (!menu) return undefined;
+    // Always attached, so Escape works even in the instant the menu opens.
     const onKey = (event) => { if (event.key === 'Escape') setMenu(false); };
     const onClick = (event) => { if (!menuRef.current?.contains(event.target)) setMenu(false); };
     document.addEventListener('keydown', onKey);
     document.addEventListener('pointerdown', onClick);
     return () => { document.removeEventListener('keydown', onKey); document.removeEventListener('pointerdown', onClick); };
-  }, [menu]);
+  }, []);
   const close = () => { setOpen(false); setMenu(false); };
   return (
     <header className={`lp-nav${scrolled ? ' is-scrolled' : ''}${open ? ' is-open' : ''}`}>
