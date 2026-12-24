@@ -23,7 +23,7 @@ export function DeleteProjectModal({ project, onClose, onDelete }) {
       <DialogHeader><DialogTitle>Delete project?</DialogTitle><DialogDescription>This will permanently delete <strong>“{project.name}”</strong> and all associated data. This cannot be undone.</DialogDescription></DialogHeader>
       <span className="delete-project-label">THE FOLLOWING WILL BE DELETED:</span>
       <ul className="delete-project-effects">
-        <li><Check size={14}/> Reviews</li>
+        <li><Check size={14}/> Tasks</li>
         <li><Check size={14}/> Meetings</li>
         <li><Check size={14}/> Comments</li>
         <li><Check size={14}/> Workflow data</li>

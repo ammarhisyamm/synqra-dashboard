@@ -36,7 +36,7 @@ export function downloadReviewsCsv(reviews) {
   const rows = reviews.map(item => [item.key, item.title, item.description, item.area, item.stage, item.priority, item.assignee || 'Unassigned', statusFor(item), item.due, item.archived ? 'Yes' : 'No']);
   const csv = [columns, ...rows].map(row => row.map(escape).join(',')).join('\n');
   const url = URL.createObjectURL(new Blob([`\uFEFF${csv}`], { type: 'text/csv;charset=utf-8' }));
-  const anchor = document.createElement('a'); anchor.href = url; anchor.download = `synqra-reviews-${new Date().toISOString().slice(0, 10)}.csv`; anchor.click();
+  const anchor = document.createElement('a'); anchor.href = url; anchor.download = `synqra-tasks-${new Date().toISOString().slice(0, 10)}.csv`; anchor.click();
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 export function elapsedLabel(minutes) {
@@ -58,7 +58,7 @@ export function makeHistoryModel(history, currentStatus, createdAt, now) {
   const activeMinutes = (totals['In Progress'] || 0) + (totals.Review || 0);
   return { timeline, totals, activeMinutes };
 }
-export function historyDateLabel(value) { const date = parseDate(value); return date ? date.toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' }) : '—'; }
+export function historyDateLabel(value) { const date = parseDate(value); return date ? date.toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' }) : '—'; }
 
 export function deduplicateNotifications(current, incoming) {
   if (!incoming || !Array.isArray(incoming)) return current;

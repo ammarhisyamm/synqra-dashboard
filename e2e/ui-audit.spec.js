@@ -60,7 +60,7 @@ async function navigate(page, name) {
   if (name !== 'Board') await expect(page.getByRole('heading', { name, exact: true }).first()).toBeVisible();
 }
 async function openDetail(page) {
-  await navigate(page, 'All Reviews');
+  await navigate(page, 'All Tasks');
   await page.locator('.reviews-page').getByText(title, { exact: true }).click();
   await expect(page.getByRole('dialog', { name: 'Task details' })).toBeVisible();
 }
@@ -114,7 +114,7 @@ test('failed task creation stays open, keeps input, never shows success', async 
   await modal.getByRole('button', { name: 'Create task' }).click();
   await expect(modal.getByRole('alert')).toHaveText(/QA simulated create failure/);
   await expect(modal.getByLabel('Title', { exact: true })).toHaveValue('Retryable task');
-  await expect(page.getByRole('heading', { name: 'Review created' })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Task created' })).toHaveCount(0);
 });
 
 test('Meetings tolerates legacy records with missing date or notes', async ({ page }) => {
@@ -218,10 +218,10 @@ test('empty My Work provides one clear call to action', async ({ page }) => {
   await expect(page.getByText('No assigned tasks yet')).toBeVisible();
 });
 
-test('All Reviews selection has checked and cleared states', async ({ page }) => {
+test('All Tasks selection has checked and cleared states', async ({ page }) => {
   await fixture(page);
-  await navigate(page, 'All Reviews');
-  const all = page.getByRole('checkbox', { name: 'Select all matching reviews' });
+  await navigate(page, 'All Tasks');
+  const all = page.getByRole('checkbox', { name: 'Select all matching tasks' });
   await all.check();
   await expect(all).toBeChecked();
   await expect(page.locator('.bulk-bar')).toHaveText(/1 selected/);
@@ -232,9 +232,9 @@ test('All Reviews selection has checked and cleared states', async ({ page }) =>
 
 test('failed archive confirmation stays open and offers retry', async ({ page }) => {
   const state = await fixture(page, { failPatch:true });
-  await navigate(page, 'All Reviews');
+  await navigate(page, 'All Tasks');
   await page.getByRole('button', { name:`Archive ${title}`, exact:true }).click();
-  const dialog = page.getByRole('dialog', { name:'Archive this review?' });
+  const dialog = page.getByRole('dialog', { name:'Archive this task?' });
   await dialog.getByRole('button', { name:'Archive', exact:true }).click();
   await expect(dialog.getByRole('alert')).toHaveText(/Archive failed/);
   await expect(dialog.getByRole('button', { name:'Archive', exact:true })).toBeEnabled();
@@ -245,8 +245,8 @@ test('failed archive confirmation stays open and offers retry', async ({ page })
 
 test('failed bulk update keeps failed tasks selected for retry', async ({ page }) => {
   const state = await fixture(page, { failPatch:true });
-  await navigate(page, 'All Reviews');
-  await page.getByRole('checkbox', { name:'Select all matching reviews' }).check();
+  await navigate(page, 'All Tasks');
+  await page.getByRole('checkbox', { name:'Select all matching tasks' }).check();
   await page.locator('.bulk-bar').getByRole('button', { name:'Archive', exact:true }).click();
   await expect(page.locator('.bulk-bar').getByRole('alert')).toHaveText(/1 changes were not saved/);
   await expect(page.locator('.bulk-bar')).toHaveText(/1 selected/);
@@ -284,11 +284,11 @@ test('failed lazy route import can recover through an explicit reload', async ({
     if (!failed) { failed = true; return route.abort('failed'); }
     return route.continue();
   });
-  await page.locator('.sidebar').getByRole('button', { name:'All Reviews', exact:true }).click();
+  await page.locator('.sidebar').getByRole('button', { name:'All Tasks', exact:true }).click();
   await expect(page.getByText('Something went wrong', { exact:true })).toBeVisible();
   await page.getByRole('button', { name:'Try again', exact:true }).click();
   await expect(page.getByRole('heading', { name:'Overview', exact:true })).toBeVisible();
-  await navigate(page, 'All Reviews');
+  await navigate(page, 'All Tasks');
   await expect(page.getByText('Something went wrong', { exact:true })).toHaveCount(0);
 });
 
@@ -296,7 +296,7 @@ for (const width of [1440, 768, 375]) {
   test(`main pages and task drawer fit at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     const state = await fixture(page);
-    for (const name of ['My Work', 'All Reviews', 'Meetings', 'Reports', 'Archive', 'Settings', 'Admin Management', 'Board']) {
+    for (const name of ['My Work', 'All Tasks', 'Meetings', 'Reports', 'Archive', 'Settings', 'Admin Management', 'Board']) {
       await navigate(page, name);
       await expect(page.locator('.page').first()).toBeVisible();
       await noOverflow(page);
@@ -326,7 +326,7 @@ test('viewer can browse and filter, but task editing and creation are disabled',
   await fixture(page, { readOnly:true });
   await navigate(page, 'My Work');
   await expect(page.getByRole('button', { name:'New task', exact:true })).toBeDisabled();
-  await navigate(page, 'All Reviews');
+  await navigate(page, 'All Tasks');
   await expect(page.getByRole('button', { name:'New task', exact:true })).toBeDisabled();
   await expect(page.getByRole('combobox', { name:`Change phase of ${title}` })).toBeDisabled();
   await expect(page.getByRole('combobox', { name:'Filter by status' })).toBeEnabled();
@@ -358,7 +358,7 @@ test('bootstrap failure hides cached workspace and recovers after retry', async 
 test('mobile task title wraps and meeting properties stay inside the detail pane', async ({ page }) => {
   await page.setViewportSize({ width:375, height:900 });
   await fixture(page);
-  await navigate(page, 'All Reviews');
+  await navigate(page, 'All Tasks');
   const titleButton = page.locator('.review-title-button').first();
   expect(await titleButton.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
   await expect(page.locator('.review-mobile-meta').first()).toBeVisible();
@@ -369,7 +369,7 @@ test('mobile task title wraps and meeting properties stay inside the detail pane
   const pane = await page.locator('.meeting-action-table-wrap').boundingBox();
   expect(bounds.width).toBeLessThanOrEqual(pane.width + 1);
   expect(await table.locator('.meeting-action-title').first().evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
-  for (const text of ['Severity', 'Status', 'Due']) {
+  for (const text of ['Priority', 'Status', 'Due']) {
     const cell = table.locator(`td[data-label="${text}"]`).first();
     await expect(cell).toBeVisible();
     const box = await cell.boundingBox();

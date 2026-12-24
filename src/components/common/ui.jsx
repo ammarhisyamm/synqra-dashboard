@@ -15,7 +15,7 @@ import { cn } from '@/lib/utils';
 export function SectionHead({ title, action, actionLabel, aside }) { return <div className="section-head flex items-center justify-between gap-4"><h2 className="text-balance">{title}</h2>{action ? <Button variant="ghost" size="sm" onClick={action}>{actionLabel || 'View all'} <ArrowRight size={15}/></Button> : <span>{aside}</span>}</div>; }
 export function AttentionCard({ review, today, onReview }) {
   const meta = `${review.due < today ? 'Overdue' : review.priority} · ${review.stage} · Due ${dateLabel(review.due)}`;
-  return <article className="attention-card"><div className="attention-top"><span className={`dot ${review.priority.toLowerCase()}`}/><div><strong>{review.title}</strong><p>{meta}</p></div></div><button className="review-btn" onClick={onReview}>Open review</button></article>;
+  return <article className="attention-card"><div className="attention-top"><span className={`dot ${review.priority.toLowerCase()}`}/><div><strong>{review.title}</strong><p>{meta}</p></div></div><button className="review-btn" onClick={onReview}>Open task</button></article>;
 }
 export function StatusPill({ value = 'Open' }) { const normalized = String(value).toLowerCase(); const variant = normalized.includes('block') || normalized.includes('overdue') ? 'danger' : normalized.includes('complete') || normalized.includes('resolved') ? 'success' : normalized.includes('progress') ? 'info' : normalized.includes('review') ? 'warning' : 'neutral'; return <Badge variant={variant}>{value}</Badge>; }
 export function Empty({ text }) { return <div className="empty-state">{text}</div>; }

@@ -33,7 +33,7 @@ test('built application persists tasks and accepts a viewer invitation through t
   await page.keyboard.press('Escape');
   await modal.getByRole('button', { name:'Create task', exact:true }).click();
   await expect(modal).toHaveCount(0);
-  await page.getByRole('button', { name:'View All Reviews' }).click();
+  await page.getByRole('button', { name:'View all tasks' }).click();
   await page.locator('.reviews-page').getByText(`Persisted task ${suffix}`, { exact:true }).click();
   const drawer = page.getByRole('dialog', { name:'Task details' });
   await drawer.getByRole('combobox', { name:'Status', exact:true }).click();
@@ -68,7 +68,7 @@ test('built application persists tasks and accepts a viewer invitation through t
     return (await response.json()).reviews.find(item => item.title === title)?.stage;
   }, `Persisted task ${suffix}`)).toBe('Review');
   await page.reload();
-  await page.locator('.sidebar').getByRole('button', { name:'All Reviews', exact:true }).click();
+  await page.locator('.sidebar').getByRole('button', { name:'All Tasks', exact:true }).click();
   await page.locator('.reviews-page').getByText(`Persisted task ${suffix}`, { exact:true }).click();
   const reloaded = page.getByRole('dialog', { name:'Task details' });
   await expect(reloaded.getByRole('checkbox', { name:'Real subtask' })).toBeChecked();
@@ -91,7 +91,7 @@ test('built application persists tasks and accepts a viewer invitation through t
     await register(viewer, `QA Viewer ${suffix}`, viewerEmail);
     await expect(viewer.getByRole('heading', { name:'Overview', exact:true })).toBeVisible();
     await expect(viewer.getByText(/View-only access/)).toBeVisible();
-    await viewer.locator('.sidebar').getByRole('button', { name:'All Reviews', exact:true }).click();
+    await viewer.locator('.sidebar').getByRole('button', { name:'All Tasks', exact:true }).click();
     await expect(viewer.getByRole('button', { name:'New task', exact:true })).toBeDisabled();
     await viewer.locator('.reviews-page').getByText(`Persisted task ${suffix}`, { exact:true }).click();
     const viewerDrawer = viewer.getByRole('dialog', { name:'Task details' });

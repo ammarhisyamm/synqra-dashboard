@@ -1,3 +1,4 @@
+import { personInitials } from '../../lib/utils';
 import { localToday } from '../../lib/dates';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, ArrowsCounterClockwise, CalendarBlank, ChatsCircle, Check, FileText, Handshake, Lightbulb, MagicWand, Notebook, Plus, ArrowCounterClockwise as RotateCcw, Rocket, Sparkle, Strategy, Target, User, Users, X } from '@phosphor-icons/react';
@@ -267,7 +268,7 @@ export function MeetingEditor({ projectId, user, team = [], onClose, onCreate, o
           </label>
           <span className="participants-wrap" ref={participantsRef}>
             <button type="button" className="avatar avatar-button" onClick={() => setParticipantsOpen(open => !open)} aria-label="Meeting participants" aria-expanded={participantsOpen} title="Participants">
-              {(user?.name || 'A').slice(0, 1).toUpperCase()}
+              {personInitials(user?.name)}
             </button>
             {participantsOpen && (
               <div className="participants-popup" role="dialog" aria-label="Meeting participants">

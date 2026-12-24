@@ -16,5 +16,12 @@ import './components/kanban/metadata.css';
 import './redesign.css';
 import { App } from './App';
 import { ErrorPanel } from './components/common/ErrorPanel';
+import { isDemoRequested } from './demo/mode';
 
-createRoot(document.getElementById('root')).render(<ErrorPanel><App /></ErrorPanel>);
+// Demo mode (/demo or ?demo=1) answers every /api request from sample data
+// in this browser, so anyone can try Synqra without an account.
+async function start() {
+  if (isDemoRequested()) (await import('./demo/demoApi')).installDemoApi();
+  createRoot(document.getElementById('root')).render(<ErrorPanel><App /></ErrorPanel>);
+}
+start();

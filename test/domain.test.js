@@ -48,9 +48,12 @@ test('sprint and workload calculations stay traceable to active reviews', () => 
 });
 
 test('date formatting handles valid and empty values', () => {
-  assert.equal(slashDate('2026-09-10'), '09/10/2026');
+  const year = new Date().getFullYear();
+  // One date style everywhere: no year for this year, year added otherwise.
+  assert.equal(dateLabel(`${year}-09-10`), 'Sep 10');
+  assert.equal(dateLabel(`${year + 1}-01-02`), `Jan 2, ${year + 1}`);
+  assert.equal(slashDate(`${year}-09-10`), 'Sep 10');
   assert.equal(slashDate(''), '—');
-  assert.equal(dateLabel('2026-09-10'), 'Sep 10');
 });
 
 test('SQLite timestamps are UTC and calendar dates stay local', () => {

@@ -22,6 +22,9 @@ import { CommandPalette } from './components/navigation/CommandPalette';
 import { AppSelect } from './components/common/AppSelect';
 import { TextField } from './components/common/Field';
 import { useDialogFocusTracking } from './components/ui/dialog';
+import { exitDemo, resetDemo } from './demo/mode';
+
+const isDemo = () => typeof document !== 'undefined' && document.documentElement.classList.contains('is-demo');
 
 import { REPORT_COLORS, seed, loadData, statusFor, nextTaskKey, downloadReviewsCsv, elapsedLabel, makeHistoryModel, historyDateLabel, deduplicateNotifications, extractNotes } from './lib/helpers';
 import { ErrorPanel } from './components/common/ErrorPanel';
@@ -110,7 +113,7 @@ function EmptyWorkspaceOnboarding({ user, project, onCreateProject, onFinish, se
       </form> : <form className="onboarding-form" onSubmit={invite}>
         <TextField label="Invite email" type="email" value={inviteEmail} onChange={event => setInviteEmail(event.target.value)} placeholder="teammate@example.com"/>
         <div className="onboarding-invite-row">
-          <AppSelect value={role} options={['editor', 'viewer']} onChange={setRole} ariaLabel="Invite role"/>
+          <AppSelect value={role} options={[{ value: 'editor', label: 'Editor' }, { value: 'viewer', label: 'Viewer' }]} onChange={setRole} ariaLabel="Invite role"/>
           <button className="secondary-button" disabled={!inviteEmail.trim() || inviting}><UserPlus size={16}/>{inviting ? 'Inviting...' : 'Invite'}</button>
         </div>
         {inviteUrl && <div className="invite-link"><TextField label="Invitation link" readOnly value={inviteUrl}/><button type="button" className="secondary-button" onClick={() => navigator.clipboard.writeText(inviteUrl).then(() => setToast('Invitation link copied')).catch(() => setToast('Select and copy the link manually'))}>Copy link</button></div>}
@@ -241,7 +244,7 @@ export function App() {
     return () => { window.removeEventListener('keydown', onShortcut); window.removeEventListener('unhandledrejection', onUnhandled); };
   }, []);
   useEffect(() => {
-    if (page !== 'All Reviews' && page !== 'My Work') setQuery('');
+    if (page !== 'All Tasks' && page !== 'My Work') setQuery('');
   }, [page]);
 
   const activeProjectId = data.project?.id || null;
@@ -343,11 +346,11 @@ export function App() {
   };
   const archiveReview = (id) => {
     const target = data.reviews.find(r => r.id === id);
-    setDialog({ icon: <Archive size={24}/>, title: 'Archive this review?', subtitle: target ? `"${target.title}" will be moved to Archive. You can restore it anytime.` : 'This review will be moved to Archive.', confirmLabel: 'Archive', onConfirm: async () => { if (!await updateReview(id, { archived: true })) throw new Error('Archive failed. Please try again.'); } });
+    setDialog({ icon: <Archive size={24}/>, title: 'Archive this task?', subtitle: target ? `"${target.title}" will be moved to Archive. You can restore it anytime.` : 'This task will be moved to Archive.', confirmLabel: 'Archive', onConfirm: async () => { if (!await updateReview(id, { archived: true })) throw new Error('Archive failed. Please try again.'); } });
   };
   const restoreReview = (id) => {
     const target = data.reviews.find(r => r.id === id);
-    setDialog({ icon: <Undo2 size={24}/>, title: 'Restore this review?', subtitle: target ? `"${target.title}" will be moved back to the board.` : 'This review will be moved back to the board.', confirmLabel: 'Restore', onConfirm: async () => { if (!await updateReview(id, { archived: false })) throw new Error('Restore failed. Please try again.'); } });
+    setDialog({ icon: <Undo2 size={24}/>, title: 'Restore this task?', subtitle: target ? `"${target.title}" will be moved back to the board.` : 'This task will be moved back to the board.', confirmLabel: 'Restore', onConfirm: async () => { if (!await updateReview(id, { archived: false })) throw new Error('Restore failed. Please try again.'); } });
   };
   const addMeeting = async (meeting) => {
     const saved = { id: crypto.randomUUID(), itemCount: 0, projectId: activeProjectId, ...meeting };
@@ -383,7 +386,7 @@ export function App() {
   };
   const refreshMetadata = async () => { try { const result = await metadataApi.list(); setData(previous => ({ ...previous, metadata: result.metadata })); } catch (error) { setToast(error.message); } };
   const refreshAll = () => { refreshTeam(); api('/api/bootstrap?project=' + encodeURIComponent(data.project?.id || '')).then(remote => { setData(previous => { const selectedId = previous.project?.id; const selectedProject = selectedId ? remote.projects.find(item => item.id === selectedId) : null; return { ...remote, project: selectedProject || remote.project || null }; }); if (!(remote.projects || []).length) setOnboardingActive(true); setCloudReady(true); }).catch(error => setToast(error.message)); };
-  const signOut = async () => { try { await api('/api/auth/logout', { method: 'POST' }); } finally { clearWorkspace(); } };
+  const signOut = async () => { if (isDemo()) { exitDemo(); return; } try { await api('/api/auth/logout', { method: 'POST' }); } finally { clearWorkspace(); } };
   const saveProject = async settings => {
     try {
       const isDefaultProject = activeProjectId === 'default';
@@ -483,6 +486,7 @@ export function App() {
   return <div className={`app-shell${collapsed ? ' collapsed' : ''}`}>
     <Sidebar page={page} setPage={setPage} menuOpen={menuOpen} setMenuOpen={setMenuOpen} collapsed={collapsed} onMenuClick={toggleSidebar} user={user} onSignOut={signOut} project={currentProject} projects={data.projects || []} onSelectProject={selectProject} onNewProject={() => { setProjectOpen(false); setMenuOpen(false); setModal('project'); }} onBrowseProjects={() => setProjectOpen(open => !open)} projectMenu={projectOpen && <ProjectSwitcher project={currentProject} projects={data.projects || []} collapsed={collapsed} onSelect={selected => { selectProject(selected); setMenuOpen(false); }} onNew={() => { setProjectOpen(false); setMenuOpen(false); setModal('project'); }} onClose={() => setProjectOpen(false)} />} />
     <main className="workspace">
+      {isDemo() && <div className="demo-banner" role="status"><Sparkles size={15}/><span><strong>Demo workspace</strong><span>Sample data, saved only in this browser.</span></span><button type="button" className="text-button" onClick={resetDemo}>Reset data</button><button type="button" className="text-button" onClick={exitDemo}>Exit demo</button></div>}
       <header className="topbar">
         <button className="icon-button mobile-menu" onClick={toggleSidebar} aria-label="Toggle menu"><Menu size={20}/></button>
         <Breadcrumb project={currentProject} page={page === 'Meeting Editor' ? 'Meetings' : page}/>
@@ -501,8 +505,8 @@ export function App() {
       <Suspense fallback={<div className="empty-state"><Wave /> Loading page…</div>}>
       {page === 'Overview' && <Dashboard readOnly={readOnly} reviews={activeReviews} meetings={activeMeetings} workload={activeWorkload} reportByStatus={activeReportByStatus} sprints={activeSprints} goTo={setPage} onSubmitReview={() => setModal('review')} onNewMeeting={openNewMeeting} />}
       {page === 'My Work' && <MyWork readOnly={readOnly} reviews={activeReviews} user={user} onOpen={openReview} onCreateTask={() => setModal('review')} />}
-      {page === 'All Reviews' && <Reviews readOnly={readOnly} user={user} reviews={activeReviews} query={query} setQuery={setQuery} updateReview={updateReview} archiveReview={archiveReview} setModal={setModal} onOpen={openReview} teamList={team} sync={{ saving: savingField, saved: savedField, failed: failedField }} onRetry={failed => { setFailedField(null); updateReview(failed.id, failed.patch, failed.field); }} />}
-      {page === 'Meetings' && <Meetings readOnly={readOnly} meetings={activeMeetings} reviews={activeReviews} addMeeting={addMeeting} addReview={addReview} onDeleteMeeting={deleteMeeting} setToast={setToast} setModal={setModal} onNewMeeting={openNewMeeting} onTasksCreated={count => showSuccess(`${count} review items created`, 'Action items from the meeting notes are now on the board.', 'View board', () => setPage('Board'))} onOpen={openReview} />}
+      {page === 'All Tasks' && <Reviews readOnly={readOnly} user={user} reviews={activeReviews} query={query} setQuery={setQuery} updateReview={updateReview} archiveReview={archiveReview} setModal={setModal} onOpen={openReview} teamList={team} sync={{ saving: savingField, saved: savedField, failed: failedField }} onRetry={failed => { setFailedField(null); updateReview(failed.id, failed.patch, failed.field); }} />}
+      {page === 'Meetings' && <Meetings readOnly={readOnly} meetings={activeMeetings} reviews={activeReviews} addMeeting={addMeeting} addReview={addReview} onDeleteMeeting={deleteMeeting} setToast={setToast} setModal={setModal} onNewMeeting={openNewMeeting} onTasksCreated={count => showSuccess(`${count} tasks created`, 'Action items from the meeting notes are now on the board.', 'View board', () => setPage('Board'))} onOpen={openReview} />}
       {page === 'Meeting Editor' && <MeetingEditor projectId={activeProjectId} user={user} team={team} onClose={() => setPage('Meetings')} onToast={setToast} onCreate={createMeetingFromEditor} />}
       {page === 'Board' && <KanbanWorkspace readOnly={readOnly} project={data.project} team={team} reviews={activeReviews} sprints={activeSprints} metadata={(data.metadata || []).filter(item => !item.projectId || item.projectId === activeProjectId)} projectId={activeProjectId} updateReview={updateReview} createSprint={addSprint} updateSprint={updateSprint} refreshMetadata={refreshMetadata} setModal={setModal} onOpen={openReview} requestConfirm={opts => setDialog(opts)} onToast={setToast} onProjectClick={() => setProjectOpen(!projectOpen)} />}
       {page === 'Archive' && <ArchivePage readOnly={readOnly} reviews={(data.reviews || []).filter(r => r.archived && r.projectId === activeProjectId)} restoreReview={restoreReview} goTo={setPage} />}
@@ -516,11 +520,11 @@ export function App() {
     {toast && <div className="toast"><CheckCircle2 size={17}/>{toast}</div>}
     <ErrorPanel compact key={'modal-' + String(modal) + '-' + (selectedReview ? selectedReview.id : 'none')}>
     <Suspense fallback={null}>
-    {modal === 'review' && <ReviewModal meetings={activeMeetings} team={team} onClose={() => setModal(null)} onSave={async (review) => { await addReview(review); setModal(null); showSuccess('Review created', `"${review.title}" is now on the board.`, 'View All Reviews', () => setPage('All Reviews')); }} />}
+    {modal === 'review' && <ReviewModal meetings={activeMeetings} team={team} onClose={() => setModal(null)} onSave={async (review) => { await addReview(review); setModal(null); showSuccess('Task created', `"${review.title}" is now on the board.`, 'View all tasks', () => setPage('All Tasks')); }} />}
     {modal === 'meeting' && <MeetingModal onClose={() => setModal(null)} onSave={async meeting => { await addMeeting(meeting); setModal(null); showSuccess('Meeting saved', `"${meeting.title}" has been added to Meetings.`, 'View Meetings', () => setPage('Meetings')); }} />}
     {modal === 'project' && <NewProjectModal onClose={() => setModal(null)} onCreate={createProject} />}
     {modal === 'delete-project' && data.project?.id && data.project.id !== 'default' && <DeleteProjectModal project={data.project} onClose={() => setModal(null)} onDelete={deleteProject} />}
-    {selectedReview && <ReviewDetailEnhanced readOnly={data.projects.find(item => item.id === selectedReview.projectId)?.role === 'viewer' && !['super_admin','admin'].includes(user.role)} review={selectedReview} meetings={activeMeetings} metadata={(data.metadata || []).filter(item => !item.projectId || item.projectId === activeProjectId)} sprints={activeSprints} user={user} team={team} onClose={() => setSelectedReview(null)} onActivity={refreshNotifications} onUpdated={saved => { setData(prev => ({...prev, reviews: prev.reviews.map(r => r.id === saved.id ? {...r, ...saved} : r)})); setSelectedReview(saved); }} onDeleted={id => { setData(prev => ({...prev, reviews: prev.reviews.filter(r => r.id !== id)})); setSelectedReview(null); showSuccess('Task deleted', 'The task has been permanently removed.', 'Done'); }} onToast={setToast} onRemoveRequest={doDelete => setDialog({ danger: true, icon: <Trash2 size={24}/>, title: 'Delete this review?', subtitle: 'This review and its comments will be permanently deleted.', confirmLabel: 'Delete review', onConfirm: doDelete })} />}
+    {selectedReview && <ReviewDetailEnhanced readOnly={data.projects.find(item => item.id === selectedReview.projectId)?.role === 'viewer' && !['super_admin','admin'].includes(user.role)} review={selectedReview} meetings={activeMeetings} metadata={(data.metadata || []).filter(item => !item.projectId || item.projectId === activeProjectId)} sprints={activeSprints} user={user} team={team} onClose={() => setSelectedReview(null)} onActivity={refreshNotifications} onUpdated={saved => { setData(prev => ({...prev, reviews: prev.reviews.map(r => r.id === saved.id ? {...r, ...saved} : r)})); setSelectedReview(saved); }} onDeleted={id => { setData(prev => ({...prev, reviews: prev.reviews.filter(r => r.id !== id)})); setSelectedReview(null); showSuccess('Task deleted', 'The task has been permanently removed.', 'Done'); }} onToast={setToast} onRemoveRequest={doDelete => setDialog({ danger: true, icon: <Trash2 size={24}/>, title: 'Delete this task?', subtitle: 'This task and its comments will be permanently deleted.', confirmLabel: 'Delete task', onConfirm: doDelete })} />}
     {dialog && <ActionDialog dialog={dialog} onClose={() => setDialog(null)} />}
     </Suspense>
     </ErrorPanel>

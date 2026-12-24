@@ -50,8 +50,8 @@ test('reviews list opens task detail', async ({ page }) => {
   await mockApi(page);
   await page.goto('/');
   await signIn(page);
-  await page.getByRole('button', { name: 'All Reviews', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'All Reviews' })).toBeVisible();
+  await page.getByRole('button', { name: 'All Tasks', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'All Tasks' })).toBeVisible();
   await page.getByText('Verify task flow', { exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Properties' })).toBeVisible();
 });

@@ -11,6 +11,12 @@ Functional project-review dashboard modeled after the Synqra dashboard reference
 - Archive: restore items.
 - Cloudflare D1 persistence for reviews and meetings, browser fallback, JSON export, and demo-data reset.
 
+## Demo workspace
+
+Open `/demo` (or add `?demo=1` to any URL) to try Synqra with sample data and no account.
+Requests are answered in the browser from `src/demo/`, so the demo never touches real data.
+Use **Reset data** or **Exit demo** in the purple bar at the top.
+
 ## Local development
 
 ```bash

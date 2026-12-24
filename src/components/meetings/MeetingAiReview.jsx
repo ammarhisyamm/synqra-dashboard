@@ -1,3 +1,4 @@
+import { personInitials } from '../../lib/utils';
 import { useMemo, useState } from 'react';
 import { ArrowLeft, CheckSquare, Trash, Flag, Users, MagicWand, Plus, Check } from '@phosphor-icons/react';
 import { AREAS, PRIORITIES } from '../../constants/workflow';
@@ -6,7 +7,7 @@ import { TextField, TextAreaField } from '../common/Field';
 import { SelectField } from '../common/ui';
 import '../../workflow.css';
 
-const initials = name => (name || 'M').trim().split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase();
+const initials = personInitials;
 const STATUS_OPTIONS = ['Open', 'In Progress', 'Review', 'Resolved', 'Rejected'];
 
 export function MeetingAiReview({ user, team = [], meeting, items, brief, setItems, selectedCount, onBack, onCreate }) {
@@ -82,7 +83,7 @@ export function MeetingAiReview({ user, team = [], meeting, items, brief, setIte
               <p>
                 {items.length} items extracted by {brief?.source === 'local' ? 'local heuristics' : 'Orvix AI'} — review, refine, and select items to convert to board tasks
               </p>
-              {brief?.generatedAt && <small className="ai-generated-at">Generated {new Date(brief.generatedAt).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' })}{brief?.model ? ` · ${brief.model}` : ''}</small>}
+              {brief?.generatedAt && <small className="ai-generated-at">Generated {new Date(brief.generatedAt).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' })}{brief?.model ? ` · ${brief.model}` : ''}</small>}
             </div>
           </div>
         </div>
@@ -127,7 +128,7 @@ export function MeetingAiReview({ user, team = [], meeting, items, brief, setIte
               return (
                 <section className="ai-task-card" key={assignee}>
                   <header className="ai-task-card-head">
-                    <span className="avatar avatar-dark">{initials(assignee === 'Unassigned' ? '?' : assignee)}</span>
+                    <span className="avatar avatar-dark">{initials(assignee)}</span>
                     <strong>{assignee}</strong>
                     <span className="ai-task-count">{kept} task{kept === 1 ? '' : 's'}</span>
                     <button type="button" className="text-button ai-task-add" onClick={() => addNewItem(assignee === 'Unassigned' ? '' : assignee)}><Plus size={14}/> Add task</button>
@@ -135,7 +136,7 @@ export function MeetingAiReview({ user, team = [], meeting, items, brief, setIte
                   <div className="ai-task-table-wrap">
                     <table className="ai-task-table">
                       <thead>
-                        <tr><th>Task Name</th><th>Assignee</th><th>Severity</th><th>Status</th><th>Due</th><th aria-label="Actions" /></tr>
+                        <tr><th>Task</th><th>Assignee</th><th>Priority</th><th>Status</th><th>Due</th><th aria-label="Actions" /></tr>
                       </thead>
                       <tbody>
                         {groupItems.map(item => (

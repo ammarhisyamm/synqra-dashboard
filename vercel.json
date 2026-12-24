@@ -6,13 +6,20 @@
     {
       "source": "/api/:path*",
       "destination": "https://synqra-dashboard.ammarhisyam151.workers.dev/api/:path*"
+    },
+    {
+      "source": "/demo",
+      "destination": "/index.html"
     }
   ],
   "headers": [
     {
       "source": "/api/:path*",
       "headers": [
-        { "key": "Cache-Control", "value": "no-store" }
+        {
+          "key": "Cache-Control",
+          "value": "no-store"
+        }
       ]
     }
   ]
