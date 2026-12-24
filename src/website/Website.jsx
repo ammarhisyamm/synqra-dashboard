@@ -4,7 +4,7 @@ import {
   Eye, Flag, HourglassMedium, Kanban, Lightning, LinkSimple, List, ListChecks, LockSimple, NotePencil, Plus, Rows,
   SealCheck, ShieldCheck, Sparkle, Table, Users, X,
 } from './icons';
-import { prefersReducedMotion, useReveal, useScrollMotion } from './motion';
+import { prefersReducedMotion, useReveal, useScrollMotion, useSpotlight } from './motion';
 
 // The landing page uses the dashboard's own tokens (website.css), so the step
 // from /website into the app or the demo never changes the visual language.
@@ -144,6 +144,7 @@ function Nav() {
   const close = () => { setOpen(false); setMenu(false); };
   return (
     <header className={`lp-nav${scrolled ? ' is-scrolled' : ''}${open ? ' is-open' : ''}`}>
+      <span className="lp-progress" aria-hidden="true" />
       <div className="lp-container lp-nav-row">
         <a href="#top" className="lp-nav-brand" aria-label="Synqra home"><Logo /></a>
         <nav className="lp-nav-links" aria-label="Main">
@@ -185,8 +186,7 @@ function Nav() {
 function Hero() {
   return (
     <section className="lp-hero" id="top">
-      <div className="lp-hero-glow" aria-hidden="true" />
-      <div className="lp-dots" aria-hidden="true" />
+      <div className="lp-grid" aria-hidden="true" />
       <div className="lp-container lp-hero-copy">
         <a className="lp-eyebrow" href={DEMO_URL} data-reveal="rise">
           <span className="lp-eyebrow-tag">New</span> Live demo workspace, no sign-up <ArrowRight size={13} />
@@ -204,7 +204,7 @@ function Hero() {
           <li><Check size={14} weight="bold" /> Changes stay in your browser</li>
         </ul>
       </div>
-      <div className="lp-container lp-hero-stage" data-reveal="rise" style={{ '--i': 4 }}>
+      <div className="lp-container lp-hero-stage" data-reveal="rise" data-enter style={{ '--i': 4 }}>
         <div className="lp-shot lp-shot-back" aria-hidden="true">
           <Mono>Board</Mono>
           <img src="/site/board.webp" alt="" width="2000" height="1250" />
@@ -238,7 +238,7 @@ function ProductCards() {
           <p>No copying notes into a tracker afterwards. The meeting is where the work starts.</p>
         </div>
         <div className="lp-cards">
-          <article className="lp-card" data-reveal="rise" style={{ '--i': 0 }}>
+          <article className="lp-card lp-spot" data-reveal="rise" style={{ '--i': 0 }}>
             <div className="lp-card-ui lp-ui-note">
               <div className="lp-ui-toolbar"><span className="lp-tile tint-violet"><NotePencil size={14} /></span><b>Sprint 14 planning</b><small>Template · Planning</small></div>
               <p className="lp-ui-h"># Decisions</p>
@@ -250,7 +250,7 @@ function ProductCards() {
             <h3>Write the meeting</h3>
             <p>Start from a template for standups, planning or client reviews, and take notes the way you already do.</p>
           </article>
-          <article className="lp-card" data-reveal="rise" style={{ '--i': 1 }}>
+          <article className="lp-card lp-spot" data-reveal="rise" style={{ '--i': 1 }}>
             <div className="lp-card-ui lp-ui-ai">
               <div className="lp-ui-toolbar"><span className="lp-tile tint-sky"><Sparkle size={14} weight="fill" /></span><b>AI review</b><small>2 selected</small></div>
               {[['Write pricing page FAQ copy', 'SL', 'amber'], ['Homepage budget under 150 KB', 'RP', 'emerald']].map(([title, who, tint]) => (
@@ -263,7 +263,7 @@ function ProductCards() {
             <h3>Review the follow-ups</h3>
             <p>Synqra suggests action items. Set the assignee, priority and status once, then create them as tasks.</p>
           </article>
-          <article className="lp-card" data-reveal="rise" style={{ '--i': 2 }}>
+          <article className="lp-card lp-spot" data-reveal="rise" style={{ '--i': 2 }}>
             <div className="lp-card-ui lp-ui-report">
               <div className="lp-ui-toolbar"><span className="lp-tile tint-emerald"><ChartPieSlice size={14} /></span><b>Sprint 14</b><small>Active</small></div>
               <div className="lp-ui-bars">
@@ -296,7 +296,7 @@ function Workflow() {
         </div>
         <div className="lp-flow" data-reveal="rise">
           {WORKFLOW.map(({ label, tint, icon: Icon, text }, index) => (
-            <button type="button" key={label} className={`lp-flow-step tint-${tint}${index === step ? ' is-active' : ''}`} onClick={() => setStep(index)} aria-pressed={index === step}>
+            <button type="button" key={label} className={`lp-flow-step lp-spot tint-${tint}${index === step ? ' is-active' : ''}`} onClick={() => setStep(index)} aria-pressed={index === step}>
               <div className="lp-flow-top">
                 <span className={`lp-tile tint-${tint}`}><Icon size={18} /></span>
                 <span className="lp-flow-index">{index + 1}/4</span>
@@ -382,63 +382,63 @@ function Features() {
           <h2>Everything a small team checks every day.</h2>
         </div>
         <div className="lp-features">
-          <article className="lp-feature tint-violet" data-reveal="rise">
+          <article className="lp-feature lp-spot tint-violet" data-reveal="rise">
             <div className="lp-feature-copy">
               <span className="lp-tile tint-violet"><Briefcase size={18} /></span>
               <h3>My Work, for everyone</h3>
               <p>Each person opens Synqra to their own list, grouped by workflow step, with overdue dates in red.</p>
             </div>
-            <div className="lp-feature-ui">
+            <div className="lp-feature-stage"><div className="lp-feature-ui">
               {[['In progress', DEMO_TASKS[0]], ['In progress', DEMO_TASKS[1]], ['In review', DEMO_TASKS[2]]].map(([step, task]) => (
                 <div className="lp-ui-line" key={task.key}><StepPill step={step} /><small>{task.key}</small><span>{task.title}</span></div>
               ))}
-            </div>
+            </div></div>
           </article>
-          <article className="lp-feature tint-sky" data-reveal="rise" style={{ '--i': 1 }}>
+          <article className="lp-feature lp-spot tint-sky" data-reveal="rise" style={{ '--i': 1 }}>
             <div className="lp-feature-copy">
               <span className="lp-tile tint-sky"><CalendarBlank size={18} /></span>
               <h3>Sprints with real dates</h3>
               <p>Plan a sprint, drag tasks in, and watch the burndown against the ideal line as work closes.</p>
             </div>
-            <div className="lp-feature-ui lp-ui-burn" aria-hidden="true">
+            <div className="lp-feature-stage"><div className="lp-feature-ui lp-ui-burn" aria-hidden="true">
               <svg viewBox="0 0 240 96" preserveAspectRatio="none">
                 <path className="ideal" d="M0 8 L240 88" />
-                <path className="actual" d="M0 8 L40 14 L80 30 L120 34 L160 58 L200 66" />
+                <path className="actual" pathLength="1" d="M0 8 L40 14 L80 30 L120 34 L160 58 L200 66" />
               </svg>
               <div className="lp-ui-axis"><span>Dec 18</span><span>Today</span><span>Jan 1</span></div>
-            </div>
+            </div></div>
           </article>
-          <article className="lp-feature tint-emerald" data-reveal="rise">
+          <article className="lp-feature lp-spot tint-emerald" data-reveal="rise">
             <div className="lp-feature-copy">
               <span className="lp-tile tint-emerald"><Users size={18} /></span>
               <h3>Team workload at a glance</h3>
               <p>See who has too much open work before the sprint starts, not after it ends.</p>
             </div>
-            <div className="lp-feature-ui">
+            <div className="lp-feature-stage"><div className="lp-feature-ui">
               {[['Maya Chen', 'MC', 'violet', 3, 4], ['Daniel Okafor', 'DO', 'sky', 2, 3], ['Sara Lindqvist', 'SL', 'amber', 2, 2], ['Rafi Pratama', 'RP', 'emerald', 1, 3]].map(([name, who, tint, open, total]) => (
                 <div className="lp-ui-load" key={name}><Avatar initials={who} tint={tint} /><span>{name}</span><i style={{ '--w': `${(open / total) * 100}%` }} /><b>{open}/{total}</b></div>
               ))}
-            </div>
+            </div></div>
           </article>
-          <article className="lp-feature tint-amber" data-reveal="rise" style={{ '--i': 1 }}>
+          <article className="lp-feature lp-spot tint-amber" data-reveal="rise" style={{ '--i': 1 }}>
             <div className="lp-feature-copy">
               <span className="lp-tile tint-amber"><LockSimple size={18} /></span>
               <h3>Sharing that stays in control</h3>
               <p>Invite editors and viewers per project, or share by link. Admins see every member in one place.</p>
             </div>
-            <div className="lp-feature-ui">
+            <div className="lp-feature-stage"><div className="lp-feature-ui">
               {[['Alex Rivera', 'AR', 'violet', 'Admin'], ['Maya Chen', 'MC', 'sky', 'Editor'], ['Client team', null, null, 'Viewer']].map(([name, who, tint, role]) => (
                 <div className="lp-ui-member" key={name}>
                   {who ? <Avatar initials={who} tint={tint} /> : <span className="lp-tile tint-slate lp-tile-sm"><LinkSimple size={13} /></span>}
                   <span>{name}</span><em>{role}</em>
                 </div>
               ))}
-            </div>
+            </div></div>
           </article>
         </div>
         <div className="lp-principles">
           {PRINCIPLES.map(({ icon: Icon, title, text }, index) => (
-            <div key={title} data-reveal="rise" style={{ '--i': index }}>
+            <div className="lp-principle lp-spot" key={title} data-reveal="rise" style={{ '--i': index }}>
               <Icon size={20} />
               <h3>{title}</h3>
               <p>{text}</p>
@@ -467,7 +467,7 @@ function Faq() {
           {FAQS.map((item, index) => {
             const expanded = open === index;
             return (
-              <div className={`lp-faq-item${expanded ? ' is-open' : ''}`} key={item.q}>
+              <div className={`lp-faq-item lp-spot${expanded ? ' is-open' : ''}`} key={item.q}>
                 <button type="button" aria-expanded={expanded} aria-controls={`faq-${index}`} id={`faq-q-${index}`} onClick={() => setOpen(expanded ? -1 : index)}>
                   {item.q}<span className="lp-faq-icon" aria-hidden="true"><Plus size={16} /></span>
                 </button>
@@ -490,7 +490,7 @@ function FinalCta() {
     <section className="lp-section lp-section-cta">
       <div className="lp-container">
         <div className="lp-cta" data-reveal="rise">
-          <div className="lp-dots" aria-hidden="true" />
+          <div className="lp-cta-grid" aria-hidden="true" />
           <Mono>Try it now</Mono>
           <h2>Click around a real workspace, no sign-up.</h2>
           <p>Three sample projects, a running sprint and a week of meetings. Nothing to install, nothing to sign up for.</p>
@@ -532,6 +532,7 @@ function Footer() {
           </div>
         </div>
       </div>
+      <div className="lp-container lp-footer-mark" aria-hidden="true"><span data-reveal="rise">Synqra</span></div>
       <div className="lp-container lp-footer-base">
         <span>© {new Date().getFullYear()} Synqra. Powered by MULIA.</span>
         <a href="#top">Back to top</a>
@@ -544,6 +545,7 @@ export function Website() {
   const rootRef = useRef(null);
   useReveal(rootRef);
   useScrollMotion(rootRef);
+  useSpotlight(rootRef);
   return (
     <div className="lp-site" ref={rootRef}>
       <a href="#main" className="lp-skip">Skip to content</a>

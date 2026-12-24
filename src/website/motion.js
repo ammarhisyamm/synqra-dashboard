@@ -32,12 +32,15 @@ export function useReveal(rootRef) {
 // the interpolation work:
 //   [data-parallax="0.1"]  → --py: px offset relative to the viewport centre
 //   [data-progress]        → --p: 0..1 as the element scrolls past the top
+//   [data-enter]           → --e: 0..1 as the element rises from the bottom edge to the middle of the viewport
+//   root                   → --scroll: 0..1 for the whole page
 export function useScrollMotion(rootRef) {
   useEffect(() => {
     const root = rootRef.current;
     if (!root || prefersReducedMotion()) return undefined;
     const parallax = [...root.querySelectorAll('[data-parallax]')];
     const progress = [...root.querySelectorAll('[data-progress]')];
+    const entering = [...root.querySelectorAll('[data-enter]')];
     let frame = 0;
 
     const update = () => {
@@ -55,6 +58,13 @@ export function useScrollMotion(rootRef) {
         const value = clamp(-rect.top / Math.max(rect.height * 0.6, 1), 0, 1);
         el.style.setProperty('--p', value.toFixed(3));
       });
+      entering.forEach((el) => {
+        const rect = el.getBoundingClientRect();
+        const value = clamp((vh - rect.top) / (vh * 0.55), 0, 1);
+        el.style.setProperty('--e', value.toFixed(3));
+      });
+      const max = document.documentElement.scrollHeight - vh;
+      root.style.setProperty('--scroll', max > 0 ? clamp(window.scrollY / max, 0, 1).toFixed(4) : '0');
     };
 
     const schedule = () => {
@@ -71,14 +81,14 @@ export function useScrollMotion(rootRef) {
   }, [rootRef]);
 }
 
-// Pointer-tracked spotlight for `.sq-spot` surfaces (cards, CTA). Only runs for
+// Pointer-tracked spotlight for `.lp-spot` surfaces (cards, CTA). Only runs for
 // precise pointers; touch devices keep the static styling.
 export function useSpotlight(rootRef) {
   useEffect(() => {
     const root = rootRef.current;
     if (!root || !window.matchMedia('(hover: hover) and (pointer: fine)').matches) return undefined;
     const onMove = (event) => {
-      const card = event.target.closest?.('.sq-spot');
+      const card = event.target.closest?.('.lp-spot');
       if (!card || !root.contains(card)) return;
       const rect = card.getBoundingClientRect();
       card.style.setProperty('--mx', `${event.clientX - rect.left}px`);
