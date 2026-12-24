@@ -1,10 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
-  ArrowRight, ArrowUpRight, Briefcase, CalendarBlank, CaretDown, ChartBar, ChartLineUp, ChartPieSlice, ChatCircleText, Check,
-  Eye, Flag, HourglassMedium, Kanban, Lightning, LinkSimple, List, ListChecks, LockSimple, NotePencil, Plus, Rows,
-  SealCheck, ShieldCheck, Sparkle, Table, Users, X,
+  ArrowRight, ArrowUpRight, Briefcase, CalendarBlank, CaretDown, ChartBar, ChartLineUp, ChatCircleText, Check, CheckCircle,
+  Eye, Flag, HourglassMedium, House, Kanban, LinkSimple, List, ListChecks, LockSimple, NotePencil, Plus,
+  SealCheck, Sparkle, Table, Users, X,
 } from './icons';
-import { prefersReducedMotion, useReveal, useScrollMotion, useSpotlight } from './motion';
+import { prefersReducedMotion, useBars, useCellTrail, useReveal, useScrollMotion } from './motion';
 
 // The landing page uses the dashboard's own tokens (website.css), so the step
 // from /website into the app or the demo never changes the visual language.
@@ -13,44 +13,27 @@ const DEMO_URL = '/demo';
 
 const PRODUCT_MENU = [
   { icon: NotePencil, tint: 'violet', title: 'Meetings', text: 'Templates, notes and AI follow-ups.', href: '#product' },
-  { icon: Kanban, tint: 'sky', title: 'Board and timeline', text: 'One workflow, four views.', href: '#views' },
+  { icon: Kanban, tint: 'sky', title: 'Board and timeline', text: 'One workflow, several views.', href: '#views' },
   { icon: Briefcase, tint: 'emerald', title: 'My Work', text: 'Every task assigned to you.', href: '#features' },
   { icon: ChartBar, tint: 'amber', title: 'Reports', text: 'Sprint, workload and portfolio health.', href: '#features' },
 ];
 
 const NAV = [
+  { href: '#product', label: 'How it works' },
   { href: '#workflow', label: 'Workflow' },
-  { href: '#views', label: 'Views' },
   { href: '#faq', label: 'FAQ' },
 ];
 
-// Same four steps as the dashboard Board (src/constants/workflow.js).
-const WORKFLOW = [
-  { label: 'To do', tint: 'slate', icon: ListChecks, text: 'Captured from a meeting or added by hand, with an owner and a due date.' },
-  { label: 'In progress', tint: 'sky', icon: HourglassMedium, text: 'Someone is on it. Time in progress is tracked on the task.' },
-  { label: 'In review', tint: 'violet', icon: Eye, text: 'Ready for a second look before it counts as finished.' },
-  { label: 'Done', tint: 'emerald', icon: SealCheck, text: 'Closed, and counted in sprint and team reports straight away.' },
-];
-
-const DEMO_TASKS = [
-  { key: 'AR-103', title: 'Fix navigation focus order', team: 'Engineering', priority: 'Major', who: 'DO' },
-  { key: 'AR-101', title: 'Finalize hero illustration', team: 'Design', priority: 'Blocker', who: 'MC' },
-  { key: 'AR-102', title: 'Write pricing page FAQ copy', team: 'Marketing', priority: 'Major', who: 'SL' },
-];
-
 const VIEWS = [
-  { id: 'board', label: 'Board', icon: Kanban, image: '/site/board.webp', title: 'Drag work across the workflow', text: 'Columns follow the four steps. Filter by team, epic, feature or label, and drop a card to move it on.' },
-  { id: 'timeline', label: 'Timeline', icon: CalendarBlank, image: '/site/timeline.webp', title: 'See dates before they slip', text: 'A Gantt view grouped by epic, with today marked, so overlaps and late starts are obvious.' },
-  { id: 'tasks', label: 'All Tasks', icon: Table, image: '/site/tasks.webp', title: 'Edit everything in one table', text: 'Change status, assignee and priority inline, select in bulk, and export the list as CSV.' },
-  { id: 'reports', label: 'Reports', icon: ChartLineUp, image: '/site/reports.webp', title: 'Know how the sprint is going', text: 'Burndown, velocity, workload and a status split that uses the same four steps as the Board.' },
-  { id: 'detail', label: 'Task detail', icon: Rows, image: '/site/detail.webp', title: 'All context on the task', text: 'Description, people, dates, subtasks, comments and a history of every status change.' },
+  { id: 'overview', label: 'Overview', icon: House, title: 'Start with what needs you', text: 'Blockers and overdue tasks come first, next to the week’s meetings.' },
+  { id: 'board', label: 'Board', icon: Kanban, title: 'Drag work forward', text: 'Drop a card on the next column. Filter by team, epic, feature or label.' },
+  { id: 'timeline', label: 'Timeline', icon: CalendarBlank, title: 'See dates before they slip', text: 'Tasks grouped by epic with today marked, so overlaps are obvious.' },
+  { id: 'tasks', label: 'All Tasks', icon: Table, title: 'Edit in one table', text: 'Change status and assignee inline, select in bulk, export to CSV.' },
+  { id: 'reports', label: 'Reports', icon: ChartLineUp, title: 'Know how the sprint is going', text: 'Burndown, velocity and workload, always from live tasks.' },
 ];
 
-const PRINCIPLES = [
-  { icon: Lightning, title: 'One workflow', text: 'To do, In progress, In review, Done. The same four steps on every view and every report.' },
-  { icon: ShieldCheck, title: 'Clear roles', text: 'Admins, editors and viewers per project. Viewers can browse and filter but never change work.' },
-  { icon: ChatCircleText, title: 'Meetings first', text: 'Decisions start in a meeting, so the meeting is where tasks are created, not a separate tool.' },
-];
+// Same four steps and colours as the dashboard Board (src/constants/workflow.js).
+const STEP_TINT = { 'To do': 'slate', 'In progress': 'sky', 'In review': 'violet', Done: 'emerald' };
 
 const FAQS = [
   { q: 'What is Synqra?', a: 'Synqra is a workspace for small teams that run on meetings. Notes, tasks, boards, timelines and reports live in one place, so every decision from a meeting becomes a tracked task with an owner and a due date.' },
@@ -61,35 +44,27 @@ const FAQS = [
   { q: 'Does it work on my phone?', a: 'Yes. The workspace adapts to tablets and phones, so you can check what needs attention or update a task between meetings.' },
 ];
 
-function useCycle(length, interval, enabled = true) {
-  const [index, setIndex] = useState(0);
-  useEffect(() => {
-    if (!enabled || prefersReducedMotion()) return undefined;
-    const timer = setInterval(() => setIndex((value) => (value + 1) % length), interval);
-    return () => clearInterval(timer);
-  }, [length, interval, enabled]);
-  return [index, setIndex];
-}
-
 function Logo() {
   return <img className="lp-logo" src="/site/synqra-logo.png" alt="Synqra" width="132" height="32" />;
 }
 
-function Mono({ children }) {
-  return <span className="lp-mono">{children}</span>;
+// White tile, hairline stroke, solid coloured glyph.
+function Tile({ icon: Icon, tint, size = 18 }) {
+  return <span className={`lp-tile tint-${tint}`}><Icon size={size} weight="fill" /></span>;
 }
 
-function Avatar({ initials, tint = 'violet' }) {
-  return <span className={`lp-avatar tint-${tint}`}>{initials}</span>;
-}
-
-function PriorityChip({ value }) {
-  return <span className={`lp-priority is-${value.toLowerCase()}`}><Flag size={12} weight="fill" />{value}</span>;
+function Avatar({ initials }) {
+  return <span className="lp-avatar">{initials}</span>;
 }
 
 function StepPill({ step }) {
-  const meta = WORKFLOW.find((item) => item.label === step) || WORKFLOW[0];
-  return <span className={`lp-step tint-${meta.tint}`}><i />{step}</span>;
+  return <span className={`lp-step tint-${STEP_TINT[step]}`}><i />{step}</span>;
+}
+
+function CellTrail() {
+  const ref = useRef(null);
+  useCellTrail(ref);
+  return <div className="lp-cells" ref={ref} aria-hidden="true" />;
 }
 
 /* ---------- Navigation ---------- */
@@ -98,25 +73,21 @@ function ProductMenu({ onNavigate }) {
   return (
     <div className="lp-mega" role="menu" aria-label="Product">
       <div className="lp-mega-list">
-        <Mono>Product</Mono>
-        {PRODUCT_MENU.map(({ icon: Icon, tint, title, text, href }) => (
+        {PRODUCT_MENU.map(({ icon, tint, title, text, href }) => (
           <a key={title} role="menuitem" className="lp-mega-item" href={href} onClick={onNavigate}>
-            <span className={`lp-tile tint-${tint}`}><Icon size={18} /></span>
+            <Tile icon={icon} tint={tint} />
             <span><strong>{title}</strong><small>{text}</small></span>
           </a>
         ))}
       </div>
-      <div className="lp-mega-preview">
-        <Mono>From a meeting</Mono>
-        <div className="lp-mini-note">
-          <p className="lp-mini-note-title">Weekly design sync</p>
-          <p className="is-marked">Maya finalizes the hero crops by Friday.</p>
-          <p className="is-marked">Daniel fixes keyboard focus order.</p>
-        </div>
-        <div className="lp-mini-arrow"><Sparkle size={14} weight="fill" /> 2 tasks suggested</div>
-        <div className="lp-mini-task"><StepPill step="To do" /><span>Fix navigation focus order</span><Avatar initials="DO" tint="sky" /></div>
-        <a className="lp-mega-cta" href={DEMO_URL}>Open the demo workspace <ArrowRight size={14} /></a>
-      </div>
+      <a className="lp-mega-preview" role="menuitem" href={DEMO_URL}>
+        <span className="lp-window lp-mega-note">
+          <strong>Weekly design sync</strong>
+          <span>Daniel fixes the keyboard focus order.</span>
+          <span className="lp-mega-task"><StepPill step="To do" /> Fix focus order <Avatar initials="DO" /></span>
+        </span>
+        <span className="lp-mega-cta">Open the demo workspace <ArrowRight size={14} /></span>
+      </a>
     </div>
   );
 }
@@ -168,7 +139,7 @@ function Nav() {
       {open && (
         <div className="lp-nav-sheet">
           {PRODUCT_MENU.map(({ icon: Icon, tint, title, href }) => (
-            <a key={title} href={href} onClick={close}><span className={`lp-tile tint-${tint}`}><Icon size={16} /></span>{title}</a>
+            <a key={title} href={href} onClick={close}><Tile icon={Icon} tint={tint} />{title}</a>
           ))}
           {NAV.map((item) => <a key={item.href} href={item.href} onClick={close}>{item.label}</a>)}
           <div className="lp-nav-sheet-actions">
@@ -181,138 +152,168 @@ function Nav() {
   );
 }
 
-/* ---------- Hero ---------- */
+/* ---------- Hero: scene with a tabbed product window ---------- */
+
+const VIEW_DURATION = 6000;
 
 function Hero() {
+  const [active, setActive] = useState(0);
+  const [auto, setAuto] = useState(true);
+  const [pill, setPill] = useState(null);
+  const tabsRef = useRef(null);
+  useEffect(() => {
+    if (!auto || prefersReducedMotion()) return undefined;
+    const timer = setTimeout(() => setActive((value) => (value + 1) % VIEWS.length), VIEW_DURATION);
+    return () => clearTimeout(timer);
+  }, [active, auto]);
+  useLayoutEffect(() => {
+    const measure = () => {
+      const tab = tabsRef.current?.children[active];
+      if (!tab) return;
+      setPill({ left: tab.offsetLeft, width: tab.offsetWidth });
+      // On phones the bar scrolls sideways, so keep the current tab in view.
+      tabsRef.current.scrollTo({ left: tab.offsetLeft - (tabsRef.current.clientWidth - tab.offsetWidth) / 2, behavior: 'smooth' });
+    };
+    measure();
+    document.fonts?.ready.then(measure);
+    window.addEventListener('resize', measure);
+    return () => window.removeEventListener('resize', measure);
+  }, [active]);
+  const choose = (index) => { setAuto(false); setActive(index); };
+  const onKeyDown = (event) => {
+    const move = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
+    if (!move) return;
+    event.preventDefault();
+    const next = (active + move + VIEWS.length) % VIEWS.length;
+    choose(next);
+    tabsRef.current.children[next].focus();
+  };
+  const view = VIEWS[active];
   return (
     <section className="lp-hero" id="top">
       <div className="lp-grid" aria-hidden="true" />
       <div className="lp-container lp-hero-copy">
-        <a className="lp-eyebrow" href={DEMO_URL} data-reveal="rise">
-          <span className="lp-eyebrow-tag">New</span> Live demo workspace, no sign-up <ArrowRight size={13} />
-        </a>
-        <h1 data-reveal="rise" style={{ '--i': 1 }}>Turn meeting notes into work your team finishes.</h1>
-        <p data-reveal="rise" style={{ '--i': 2 }}>
-          Synqra keeps meetings, tasks, boards and reports in one calm workspace. Every decision gets an owner, a date and one clear workflow from To do to Done.
+        <a className="lp-chip" href={DEMO_URL} data-reveal><i /> Live demo, no sign-up needed <ArrowRight size={13} /></a>
+        <h1 data-reveal style={{ '--i': 1 }}>Turn meeting notes into <span>work your team finishes.</span></h1>
+        <p data-reveal style={{ '--i': 2 }}>
+          Synqra keeps meetings, tasks, boards and reports in one workspace, so every decision leaves the room with an owner and a date.
         </p>
-        <div className="lp-hero-actions" data-reveal="rise" style={{ '--i': 3 }}>
+        <div className="lp-actions" data-reveal style={{ '--i': 3 }}>
           <a className="lp-btn lp-btn-primary lp-btn-lg" href={DEMO_URL}>Try the live demo <ArrowRight size={16} /></a>
           <a className="lp-btn lp-btn-outline lp-btn-lg" href={APP_URL}>Get started free</a>
         </div>
-        <ul className="lp-hero-points" data-reveal="rise" style={{ '--i': 4 }}>
-          <li><Check size={14} weight="bold" /> Sample data, ready to click</li>
-          <li><Check size={14} weight="bold" /> Changes stay in your browser</li>
-        </ul>
       </div>
-      <div className="lp-container lp-hero-stage" data-reveal="rise" data-enter style={{ '--i': 4 }}>
-        <div className="lp-shot lp-shot-back" aria-hidden="true">
-          <Mono>Board</Mono>
-          <img src="/site/board.webp" alt="" width="2000" height="1250" />
+      <div className="lp-stage" id="views" data-reveal data-enter style={{ '--i': 4 }}>
+        <div className="lp-stage-scene" data-parallax="0.06" aria-hidden="true" />
+        <div className="lp-notch">
+          <div className="lp-tabs" role="tablist" aria-label="Product views" ref={tabsRef} onKeyDown={onKeyDown}>
+            {VIEWS.map(({ id, label, icon: Icon }, index) => (
+              <button key={id} id={`view-tab-${id}`} type="button" role="tab" aria-selected={index === active} aria-controls="view-panel" tabIndex={index === active ? 0 : -1} onClick={() => choose(index)}>
+                <Icon size={16} weight={index === active ? 'fill' : 'regular'} /> {label}
+              </button>
+            ))}
+            {pill && <span className="lp-tabs-pill" role="presentation" style={{ width: pill.width, transform: `translateX(${pill.left}px)` }} />}
+          </div>
         </div>
-        <figure className="lp-shot lp-shot-main">
-          <div className="lp-shot-bar"><i /><i /><i /><span>synqra · Overview</span></div>
-          <img src="/site/overview.webp" alt="Synqra overview with tasks that need attention, the four-step workflow, meetings and a project summary" width="2000" height="1250" fetchPriority="high" />
-        </figure>
-        <div className="lp-float lp-float-note" data-parallax="0.12" aria-hidden="true">
-          <span className="lp-tile tint-violet"><NotePencil size={16} /></span>
-          <div><strong>Weekly design sync</strong><small>3 action items found</small></div>
+        <div className="lp-shot" id="view-panel" role="tabpanel" aria-labelledby={`view-tab-${view.id}`}>
+          <div className="lp-shot-bar" aria-hidden="true"><i /><i /><i /></div>
+          <div className="lp-shot-images">
+            {VIEWS.map((item, index) => (
+              <img key={item.id} src={`/site/${item.id}.webp`} alt={index === active ? `${item.label} view in Synqra` : ''} aria-hidden={index !== active} className={index === active ? 'is-active' : ''} fetchPriority={index ? 'low' : 'high'} width="2000" height="1250" />
+            ))}
+          </div>
         </div>
-        <div className="lp-float lp-float-move" data-parallax="0.08" aria-hidden="true">
-          <Avatar initials="SL" tint="amber" />
-          <div><strong>Pricing FAQ copy</strong><small><StepPill step="In progress" /> <ArrowRight size={11} /> <StepPill step="In review" /></small></div>
-        </div>
+        <div className="lp-caption" key={view.id}><strong>{view.title}</strong><p>{view.text}</p></div>
       </div>
     </section>
   );
 }
 
-/* ---------- Product cards: Meetings → Tasks → Reports ---------- */
+/* ---------- How it works: sticky heading, morning to dusk ---------- */
 
-function ProductCards() {
+const NOTES = [
+  { text: 'Pricing table ships before January 2' },
+  { text: 'Sara owns the FAQ copy', who: 'SL' },
+  { text: 'Rafi keeps the homepage light', who: 'RP' },
+];
+
+function NotesDemo() {
   return (
-    <section className="lp-section" id="product">
-      <div className="lp-container">
-        <div className="lp-head" data-reveal="rise">
-          <Mono>How it works</Mono>
-          <h2>From the meeting room to done, in one place.</h2>
+    <div className="lp-window lp-notes">
+      <header><Tile icon={NotePencil} tint="violet" size={15} /><strong>Sprint planning</strong></header>
+      <h4>Decisions</h4>
+      {NOTES.map(({ text, who }) => (
+        <p key={text} className={who ? 'is-task' : ''}><span>{text}</span>{who && <em><Sparkle size={12} weight="fill" /> Task <Avatar initials={who} /></em>}</p>
+      ))}
+    </div>
+  );
+}
+
+const SUGGESTIONS = [
+  { title: 'Write pricing page FAQ copy', who: 'SL' },
+  { title: 'Trim the homepage bundle', who: 'RP' },
+  { title: 'Book next week’s meeting room', who: 'AR' },
+];
+
+function ReviewDemo() {
+  const [picked, setPicked] = useState([true, true, false]);
+  const [created, setCreated] = useState(false);
+  const count = picked.filter(Boolean).length;
+  const toggle = (index) => { setCreated(false); setPicked((list) => list.map((value, i) => (i === index ? !value : value))); };
+  return (
+    <div className="lp-window lp-review">
+      <header><Tile icon={Sparkle} tint="sky" size={15} /><strong>Suggested tasks</strong></header>
+      {SUGGESTIONS.map(({ title, who }, index) => (
+        <button type="button" key={title} className="lp-check-row" aria-pressed={picked[index]} onClick={() => toggle(index)}>
+          <span className="lp-check"><Check size={11} weight="bold" /></span><span>{title}</span><Avatar initials={who} />
+        </button>
+      ))}
+      <button type="button" className={`lp-btn lp-btn-primary lp-review-create${created ? ' is-created' : ''}`} disabled={!count} onClick={() => setCreated(true)}>
+        {created ? <><CheckCircle size={16} weight="fill" /> Added to the Board</> : count ? `Create ${count} ${count === 1 ? 'task' : 'tasks'}` : 'Pick a task'}
+      </button>
+    </div>
+  );
+}
+
+const SPLIT = [['Done', 4], ['In review', 3], ['In progress', 3], ['To do', 4]];
+
+function StatusDemo() {
+  const [hot, setHot] = useState(null);
+  return (
+    <div className="lp-window lp-split" onPointerLeave={() => setHot(null)}>
+      <header><Tile icon={ChartBar} tint="emerald" size={15} /><strong>Tasks by status</strong></header>
+      <div className="lp-split-bar" aria-hidden="true">
+        {SPLIT.map(([label, value]) => <i key={label} className={`tint-${STEP_TINT[label]}${hot && hot !== label ? ' is-dim' : ''}`} style={{ flexGrow: value }} onPointerEnter={() => setHot(label)} />)}
+      </div>
+      {SPLIT.map(([label, value]) => (
+        <div key={label} className={`lp-split-row${hot && hot !== label ? ' is-dim' : ''}`} onPointerEnter={() => setHot(label)}><StepPill step={label} /><b>{value} tasks</b></div>
+      ))}
+    </div>
+  );
+}
+
+const STEPS = [
+  { scene: 'morning', title: 'Write the meeting', text: 'Start from a template for standups, planning or client reviews, and take notes the way you already do.', Demo: NotesDemo },
+  { scene: 'noon', title: 'Pick the follow-ups', text: 'Synqra suggests action items from the notes. Keep the ones that matter and add them as tasks.', Demo: ReviewDemo },
+  { scene: 'dusk', title: 'Watch it get done', text: 'Tasks land on the Board and in each person’s My Work. Reports update as cards move.', Demo: StatusDemo },
+];
+
+function HowItWorks() {
+  return (
+    <section className="lp-section lp-how" id="product">
+      <div className="lp-container lp-how-grid">
+        <div className="lp-how-intro" data-reveal>
+          <h2>From the meeting room <span>to done by dusk.</span></h2>
           <p>No copying notes into a tracker afterwards. The meeting is where the work starts.</p>
+          <a className="lp-btn lp-btn-outline" href={DEMO_URL}>See it in the demo <ArrowRight size={15} /></a>
         </div>
-        <div className="lp-cards">
-          <article className="lp-card lp-spot" data-reveal="rise" style={{ '--i': 0 }}>
-            <div className="lp-card-ui lp-ui-note">
-              <div className="lp-ui-toolbar"><span className="lp-tile tint-violet"><NotePencil size={14} /></span><b>Sprint 14 planning</b><small>Template · Planning</small></div>
-              <p className="lp-ui-h"># Decisions</p>
-              <p>- Ship the pricing table before Jan 2</p>
-              <p className="is-marked">- Sara owns the FAQ copy</p>
-              <p className="is-marked">- Rafi checks bundle size under 150 KB</p>
-            </div>
-            <span className="lp-card-num">01</span>
-            <h3>Write the meeting</h3>
-            <p>Start from a template for standups, planning or client reviews, and take notes the way you already do.</p>
-          </article>
-          <article className="lp-card lp-spot" data-reveal="rise" style={{ '--i': 1 }}>
-            <div className="lp-card-ui lp-ui-ai">
-              <div className="lp-ui-toolbar"><span className="lp-tile tint-sky"><Sparkle size={14} weight="fill" /></span><b>AI review</b><small>2 selected</small></div>
-              {[['Write pricing page FAQ copy', 'SL', 'amber'], ['Homepage budget under 150 KB', 'RP', 'emerald']].map(([title, who, tint]) => (
-                <div className="lp-ui-row" key={title}><span className="lp-check"><Check size={11} weight="bold" /></span><span>{title}</span><Avatar initials={who} tint={tint} /></div>
-              ))}
-              <div className="lp-ui-row is-muted"><span className="lp-check is-empty" /><span>Follow up next week</span></div>
-              <span className="lp-ui-button">Create 2 tasks</span>
-            </div>
-            <span className="lp-card-num">02</span>
-            <h3>Review the follow-ups</h3>
-            <p>Synqra suggests action items. Set the assignee, priority and status once, then create them as tasks.</p>
-          </article>
-          <article className="lp-card lp-spot" data-reveal="rise" style={{ '--i': 2 }}>
-            <div className="lp-card-ui lp-ui-report">
-              <div className="lp-ui-toolbar"><span className="lp-tile tint-emerald"><ChartPieSlice size={14} /></span><b>Sprint 14</b><small>Active</small></div>
-              <div className="lp-ui-bars">
-                {[['To do', 4, 'slate'], ['In progress', 3, 'sky'], ['In review', 3, 'violet'], ['Done', 4, 'emerald']].map(([label, value, tint]) => (
-                  <div key={label}><span>{label}</span><i className={`tint-${tint}`} style={{ '--w': `${value * 22}%` }} /><b>{value}</b></div>
-                ))}
-              </div>
-            </div>
-            <span className="lp-card-num">03</span>
-            <h3>Track it to done</h3>
-            <p>Tasks land on the Board and in each person’s My Work. Reports update as cards move.</p>
-          </article>
-        </div>
-      </div>
-    </section>
-  );
-}
-
-/* ---------- Workflow: the one flow ---------- */
-
-function Workflow() {
-  const [step, setStep] = useCycle(WORKFLOW.length, 2400);
-  return (
-    <section className="lp-section lp-section-tinted" id="workflow">
-      <div className="lp-container">
-        <div className="lp-head" data-reveal="rise">
-          <Mono>One workflow</Mono>
-          <h2>Four steps. Every view, every report.</h2>
-          <p>A task is always in exactly one place, so nobody has to ask what “almost done” means.</p>
-        </div>
-        <div className="lp-flow" data-reveal="rise">
-          {WORKFLOW.map(({ label, tint, icon: Icon, text }, index) => (
-            <button type="button" key={label} className={`lp-flow-step lp-spot tint-${tint}${index === step ? ' is-active' : ''}`} onClick={() => setStep(index)} aria-pressed={index === step}>
-              <div className="lp-flow-top">
-                <span className={`lp-tile tint-${tint}`}><Icon size={18} /></span>
-                <span className="lp-flow-index">{index + 1}/4</span>
-              </div>
-              <h3>{label}</h3>
+        <div className="lp-how-steps" data-through>
+          {STEPS.map(({ scene, title, text, Demo }) => (
+            <article key={title} data-reveal>
+              <h3>{title}</h3>
               <p>{text}</p>
-              <div className="lp-flow-slot">
-                {index === step && (
-                  <div className="lp-flow-card" key={step}>
-                    <small>AR-102 · Marketing</small>
-                    <strong>Write pricing page FAQ copy</strong>
-                    <span><PriorityChip value="Major" /><Avatar initials="SL" tint="amber" /></span>
-                  </div>
-                )}
-              </div>
-            </button>
+              <div className="lp-scene"><div className="lp-scene-art" data-parallax="0.05" style={{ backgroundImage: `url(/site/scene-${scene}.webp)` }} aria-hidden="true" /><Demo /></div>
+            </article>
           ))}
         </div>
       </div>
@@ -320,129 +321,180 @@ function Workflow() {
   );
 }
 
-/* ---------- Views: tabbed product screenshots ---------- */
+/* ---------- One workflow: the same task, step by step, on hover ---------- */
 
-const VIEW_DURATION = 6500;
+const TASK = 'Write pricing page FAQ copy';
 
-function Views() {
+const FLOW = [
+  {
+    label: 'To do', icon: ListChecks, text: 'A decision becomes a task with an owner and a due date.',
+    ui: (
+      <>
+        <blockquote><ChatCircleText size={15} weight="fill" /> “Sara owns the FAQ copy.”<small>Sprint planning notes</small></blockquote>
+        <dl>
+          <div><dt>Assignee</dt><dd><Avatar initials="SL" /> Sara Lindqvist</dd></div>
+          <div><dt>Due date</dt><dd><CalendarBlank size={14} /> Dec 26</dd></div>
+          <div><dt>Priority</dt><dd className="is-major"><Flag size={14} weight="fill" /> Major</dd></div>
+        </dl>
+      </>
+    ),
+  },
+  {
+    label: 'In progress', icon: HourglassMedium, text: 'Sara breaks it down. The team sees what is left without asking.',
+    ui: (
+      <ul>
+        <li className="is-done"><span className="lp-check"><Check size={11} weight="bold" /></span> Collect questions from support</li>
+        <li className="is-done"><span className="lp-check"><Check size={11} weight="bold" /></span> Draft the answers</li>
+        <li><span className="lp-check is-empty" /> Match the plan names</li>
+        <li><span className="lp-check is-empty" /> Add it to the pricing page</li>
+      </ul>
+    ),
+  },
+  {
+    label: 'In review', icon: Eye, text: 'Feedback stays on the task, not in a chat thread.',
+    ui: (
+      <div className="lp-comments">
+        <div><Avatar initials="MC" /><p><strong>Maya Chen</strong>Shorten the refund answer and it’s good to go.</p></div>
+        <div><Avatar initials="SL" /><p><strong>Sara Lindqvist</strong>Done, it’s two sentences now.</p></div>
+      </div>
+    ),
+  },
+  {
+    label: 'Done', icon: SealCheck, text: 'Closed with its history, and counted in the sprint report.',
+    ui: (
+      <ol>
+        {[['To do', 'In progress', 'Sara Lindqvist'], ['In progress', 'In review', 'Sara Lindqvist'], ['In review', 'Done', 'Maya Chen']].map(([from, to, who]) => (
+          <li key={to}><StepPill step={from} /><ArrowRight size={12} /><StepPill step={to} /><small>{who}</small></li>
+        ))}
+      </ol>
+    ),
+  },
+];
+
+function Workflow() {
   const [active, setActive] = useState(0);
-  const [paused, setPaused] = useState(false);
-  useEffect(() => {
-    if (paused || prefersReducedMotion()) return undefined;
-    const timer = setTimeout(() => setActive((value) => (value + 1) % VIEWS.length), VIEW_DURATION);
-    return () => clearTimeout(timer);
-  }, [active, paused]);
-  const view = VIEWS[active];
   return (
-    <section className="lp-section" id="views">
+    <section className="lp-section lp-section-white" id="workflow">
       <div className="lp-container">
-        <div className="lp-head" data-reveal="rise">
-          <Mono>Views</Mono>
-          <h2>The same tasks, the way each person works.</h2>
+        <div className="lp-head" data-reveal>
+          <h2>One workflow, <span>on every view.</span></h2>
+          <p>Follow one task from a sentence in a meeting to closed. Board, table and reports all use these steps.</p>
         </div>
-        <div className="lp-views" data-reveal="rise" onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)} onFocus={() => setPaused(true)} onBlur={() => setPaused(false)}>
-          <div className="lp-views-tabs" role="tablist" aria-label="Product views">
-            {VIEWS.map(({ id, label, icon: Icon, title, text }, index) => (
-              <button
-                key={id}
-                id={`view-tab-${id}`}
-                type="button"
-                role="tab"
-                aria-selected={index === active}
-                aria-controls="view-panel"
-                className={`lp-views-tab${index === active ? ' is-active' : ''}`}
-                onClick={() => setActive(index)}
-              >
-                <span className="lp-views-tab-head"><Icon size={17} /> {label}</span>
-                <span className="lp-views-tab-body"><strong>{title}</strong>{text}</span>
-                {index === active && !paused && <i className="lp-views-progress" style={{ animationDuration: `${VIEW_DURATION}ms` }} />}
-              </button>
-            ))}
-          </div>
-          <div className="lp-views-frame" id="view-panel" role="tabpanel" aria-labelledby={`view-tab-${view.id}`}>
-            <Mono>{view.label}</Mono>
-            {VIEWS.map((item, index) => (
-              <img key={item.id} src={item.image} alt={index === active ? `${item.label} view in Synqra` : ''} aria-hidden={index !== active} className={index === active ? 'is-active' : ''} loading={index ? 'lazy' : 'eager'} width="2000" height="1250" />
-            ))}
-          </div>
+        <div className="lp-flow" data-reveal>
+          {FLOW.map(({ label, icon: Icon, text, ui }, index) => (
+            <div key={label} tabIndex={0} role="group" aria-label={label} className={`lp-flow-step tint-${STEP_TINT[label]}${index === active ? ' is-active' : ''}`} onPointerEnter={() => setActive(index)} onFocus={() => setActive(index)}>
+              <div className="lp-flow-art" aria-hidden="true" />
+              <div className="lp-flow-head"><Tile icon={Icon} tint={STEP_TINT[label]} /><h3>{label}</h3></div>
+              <div className="lp-window lp-flow-card">
+                <header><strong>{TASK}</strong><StepPill step={label} /></header>
+                {ui}
+              </div>
+              <p className="lp-flow-text">{text}</p>
+            </div>
+          ))}
         </div>
       </div>
     </section>
   );
 }
 
-/* ---------- Pastel feature sections ---------- */
+/* ---------- Features: joined grid with working mini UIs ---------- */
+
+const MY_TASKS = [
+  { title: 'Finalize hero illustration', due: 'Dec 25' },
+  { title: 'Reply to the client review', due: 'Dec 23', late: true },
+  { title: 'Audit button styles', due: 'Dec 29' },
+];
+
+function MyWorkDemo() {
+  const [done, setDone] = useState([false, false, false]);
+  return (
+    <div className="lp-window lp-mywork">
+      {MY_TASKS.map(({ title, due, late }, index) => (
+        <button type="button" key={title} className="lp-check-row" aria-pressed={done[index]} onClick={() => setDone((list) => list.map((value, i) => (i === index ? !value : value)))}>
+          <span className="lp-check"><Check size={11} weight="bold" /></span><span>{title}</span><small className={late && !done[index] ? 'is-late' : ''}>{due}</small>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+const BURN_DAYS = 14;
+const BURN = [14, 14, 13, 12, 12, 11, 10];
+const burnX = (day) => (day / BURN_DAYS) * 100;
+const burnY = (left) => 6 + (1 - left / 14) * 88;
+const burnDate = (day) => new Date(2026, 11, 18 + day).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+
+function BurndownDemo() {
+  const [day, setDay] = useState(BURN.length - 1);
+  const onMove = (event) => {
+    const rect = event.currentTarget.getBoundingClientRect();
+    const value = Math.round(((event.clientX - rect.left) / rect.width) * BURN_DAYS);
+    setDay(Math.min(BURN.length - 1, Math.max(0, value)));
+  };
+  return (
+    <div className="lp-window lp-burn">
+      <div className="lp-burn-plot" onPointerMove={onMove} onPointerLeave={() => setDay(BURN.length - 1)} role="img" aria-label="Sprint burndown: 10 of 14 tasks left, slightly behind the ideal line">
+        <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+          <path className="area" d={`M0 100 ${BURN.map((left, i) => `L${burnX(i)} ${burnY(left)}`).join(' ')} L${burnX(BURN.length - 1)} 100 Z`} />
+          <path className="ideal" d={`M0 ${burnY(14)} L100 ${burnY(0)}`} />
+          <path className="actual" pathLength="1" d={`M${BURN.map((left, i) => `${burnX(i)} ${burnY(left)}`).join(' L')}`} />
+        </svg>
+        <span className="lp-burn-line" style={{ left: `${burnX(day)}%` }} />
+        <span className="lp-burn-dot" style={{ left: `${burnX(day)}%`, top: `${burnY(BURN[day])}%` }} />
+        <span className="lp-burn-tip" style={{ left: `${burnX(day)}%`, top: `${burnY(BURN[day])}%` }}><strong>{BURN[day]} tasks left</strong>{burnDate(day)}</span>
+      </div>
+      <div className="lp-burn-axis" aria-hidden="true"><span>{burnDate(0)}</span><span>{burnDate(7)}</span><span>{burnDate(BURN_DAYS)}</span></div>
+    </div>
+  );
+}
+
+const LOAD = [['Maya Chen', 'MC', 90], ['Daniel Okafor', 'DO', 62], ['Sara Lindqvist', 'SL', 48], ['Rafi Pratama', 'RP', 24]];
+
+function WorkloadDemo() {
+  return (
+    <div className="lp-window lp-load">
+      {LOAD.map(([name, who, load], index) => (
+        <div key={name}><Avatar initials={who} /><span>{name}</span><i style={{ '--w': `${load}%`, '--n': index }} className={load > 80 ? 'is-high' : ''} /></div>
+      ))}
+    </div>
+  );
+}
+
+function SharingDemo() {
+  const [role, setRole] = useState('Editor');
+  return (
+    <div className="lp-window lp-share">
+      <div className="lp-share-person"><Avatar initials="MC" /><span><strong>Maya Chen</strong><small>{role === 'Editor' ? 'Can create and edit tasks' : 'Can browse and filter only'}</small></span></div>
+      <div className="lp-role" role="group" aria-label="Role for Maya Chen" data-role={role}>
+        {['Editor', 'Viewer'].map((name) => <button type="button" key={name} aria-pressed={role === name} onClick={() => setRole(name)}>{name}</button>)}
+      </div>
+      <div className="lp-share-link"><LinkSimple size={15} /> Anyone with the link <b>Viewer</b></div>
+    </div>
+  );
+}
+
+const FEATURES = [
+  { icon: Briefcase, tint: 'violet', title: 'My Work, for everyone', text: 'Everyone gets their own list, overdue dates in red.', Demo: MyWorkDemo },
+  { icon: ChartLineUp, tint: 'sky', title: 'Sprints with real dates', text: 'Plan a sprint, drag tasks in, and compare the burndown with the ideal line as work closes.', Demo: BurndownDemo },
+  { icon: Users, tint: 'emerald', title: 'Workload you can balance', text: 'See who is carrying too much before the sprint starts, not after it ends.', Demo: WorkloadDemo },
+  { icon: LockSimple, tint: 'amber', title: 'Sharing that stays in control', text: 'Invite editors and viewers per project, or share it by link.', Demo: SharingDemo },
+];
 
 function Features() {
   return (
     <section className="lp-section" id="features">
       <div className="lp-container">
-        <div className="lp-head" data-reveal="rise">
-          <Mono>Built in</Mono>
-          <h2>Everything a small team checks every day.</h2>
+        <div className="lp-head" data-reveal>
+          <h2>The small things <span>a team checks every day.</span></h2>
         </div>
-        <div className="lp-features">
-          <article className="lp-feature lp-spot tint-violet" data-reveal="rise">
-            <div className="lp-feature-copy">
-              <span className="lp-tile tint-violet"><Briefcase size={18} /></span>
-              <h3>My Work, for everyone</h3>
-              <p>Each person opens Synqra to their own list, grouped by workflow step, with overdue dates in red.</p>
-            </div>
-            <div className="lp-feature-stage"><div className="lp-feature-ui">
-              {[['In progress', DEMO_TASKS[0]], ['In progress', DEMO_TASKS[1]], ['In review', DEMO_TASKS[2]]].map(([step, task]) => (
-                <div className="lp-ui-line" key={task.key}><StepPill step={step} /><small>{task.key}</small><span>{task.title}</span></div>
-              ))}
-            </div></div>
-          </article>
-          <article className="lp-feature lp-spot tint-sky" data-reveal="rise" style={{ '--i': 1 }}>
-            <div className="lp-feature-copy">
-              <span className="lp-tile tint-sky"><CalendarBlank size={18} /></span>
-              <h3>Sprints with real dates</h3>
-              <p>Plan a sprint, drag tasks in, and watch the burndown against the ideal line as work closes.</p>
-            </div>
-            <div className="lp-feature-stage"><div className="lp-feature-ui lp-ui-burn" aria-hidden="true">
-              <svg viewBox="0 0 240 96" preserveAspectRatio="none">
-                <path className="ideal" d="M0 8 L240 88" />
-                <path className="actual" pathLength="1" d="M0 8 L40 14 L80 30 L120 34 L160 58 L200 66" />
-              </svg>
-              <div className="lp-ui-axis"><span>Dec 18</span><span>Today</span><span>Jan 1</span></div>
-            </div></div>
-          </article>
-          <article className="lp-feature lp-spot tint-emerald" data-reveal="rise">
-            <div className="lp-feature-copy">
-              <span className="lp-tile tint-emerald"><Users size={18} /></span>
-              <h3>Team workload at a glance</h3>
-              <p>See who has too much open work before the sprint starts, not after it ends.</p>
-            </div>
-            <div className="lp-feature-stage"><div className="lp-feature-ui">
-              {[['Maya Chen', 'MC', 'violet', 3, 4], ['Daniel Okafor', 'DO', 'sky', 2, 3], ['Sara Lindqvist', 'SL', 'amber', 2, 2], ['Rafi Pratama', 'RP', 'emerald', 1, 3]].map(([name, who, tint, open, total]) => (
-                <div className="lp-ui-load" key={name}><Avatar initials={who} tint={tint} /><span>{name}</span><i style={{ '--w': `${(open / total) * 100}%` }} /><b>{open}/{total}</b></div>
-              ))}
-            </div></div>
-          </article>
-          <article className="lp-feature lp-spot tint-amber" data-reveal="rise" style={{ '--i': 1 }}>
-            <div className="lp-feature-copy">
-              <span className="lp-tile tint-amber"><LockSimple size={18} /></span>
-              <h3>Sharing that stays in control</h3>
-              <p>Invite editors and viewers per project, or share by link. Admins see every member in one place.</p>
-            </div>
-            <div className="lp-feature-stage"><div className="lp-feature-ui">
-              {[['Alex Rivera', 'AR', 'violet', 'Admin'], ['Maya Chen', 'MC', 'sky', 'Editor'], ['Client team', null, null, 'Viewer']].map(([name, who, tint, role]) => (
-                <div className="lp-ui-member" key={name}>
-                  {who ? <Avatar initials={who} tint={tint} /> : <span className="lp-tile tint-slate lp-tile-sm"><LinkSimple size={13} /></span>}
-                  <span>{name}</span><em>{role}</em>
-                </div>
-              ))}
-            </div></div>
-          </article>
-        </div>
-        <div className="lp-principles">
-          {PRINCIPLES.map(({ icon: Icon, title, text }, index) => (
-            <div className="lp-principle lp-spot" key={title} data-reveal="rise" style={{ '--i': index }}>
-              <Icon size={20} />
-              <h3>{title}</h3>
-              <p>{text}</p>
-            </div>
+        <div className="lp-features" data-reveal>
+          {FEATURES.map(({ icon, tint, title, text, Demo }) => (
+            <article key={title}>
+              <CellTrail />
+              <div className="lp-feature-demo"><Demo /></div>
+              <div className="lp-feature-copy"><Tile icon={icon} tint={tint} /><h3>{title}</h3><p>{text}</p></div>
+            </article>
           ))}
         </div>
       </div>
@@ -458,8 +510,7 @@ function Faq() {
     <section className="lp-section" id="faq">
       <div className="lp-container lp-faq">
         <div className="lp-head lp-head-left" data-reveal="rise">
-          <Mono>FAQ</Mono>
-          <h2>Questions, answered.</h2>
+          <h2>Before you <span>jump in</span></h2>
           <p>Still curious? The demo is the fastest way to find out.</p>
           <a className="lp-btn lp-btn-outline" href={DEMO_URL}>Open the demo <ArrowUpRight size={15} /></a>
         </div>
@@ -467,7 +518,7 @@ function Faq() {
           {FAQS.map((item, index) => {
             const expanded = open === index;
             return (
-              <div className={`lp-faq-item lp-spot${expanded ? ' is-open' : ''}`} key={item.q}>
+              <div className={`lp-faq-item${expanded ? ' is-open' : ''}`} key={item.q}>
                 <button type="button" aria-expanded={expanded} aria-controls={`faq-${index}`} id={`faq-q-${index}`} onClick={() => setOpen(expanded ? -1 : index)}>
                   {item.q}<span className="lp-faq-icon" aria-hidden="true"><Plus size={16} /></span>
                 </button>
@@ -485,18 +536,30 @@ function Faq() {
 
 /* ---------- CTA + footer ---------- */
 
+const CLOSING = [
+  ['Set up analytics events', 'RP'], ['Finalize hero illustration', 'MC'], ['Write pricing page FAQ copy', 'SL'],
+  ['Fix navigation focus order', 'DO'], ['Approve new color tokens', 'AR'], ['Draft the launch email', 'SL'],
+];
+
 function FinalCta() {
   return (
-    <section className="lp-section lp-section-cta">
-      <div className="lp-container">
-        <div className="lp-cta" data-reveal="rise">
-          <div className="lp-cta-grid" aria-hidden="true" />
-          <Mono>Try it now</Mono>
-          <h2>Click around a real workspace, no sign-up.</h2>
-          <p>Three sample projects, a running sprint and a week of meetings. Nothing to install, nothing to sign up for.</p>
-          <div className="lp-hero-actions">
-            <a className="lp-btn lp-btn-primary lp-btn-lg" href={DEMO_URL}>Try the live demo <ArrowRight size={16} /></a>
-            <a className="lp-btn lp-btn-outline lp-btn-lg" href={APP_URL}>Create a workspace</a>
+    <section className="lp-section lp-cta-section">
+      <div className="lp-cta" data-reveal>
+        <div className="lp-cta-scene" data-parallax="0.06" aria-hidden="true" />
+        <CellTrail />
+        <div className="lp-cta-copy">
+          <h2>End the day with the list done.</h2>
+          <p>Open a workspace with sample projects, a running sprint and a week of meetings. It takes one click.</p>
+          <div className="lp-actions">
+            <a className="lp-btn lp-btn-white lp-btn-lg" href={DEMO_URL}>Try the live demo <ArrowRight size={16} /></a>
+            <a className="lp-btn lp-btn-glass lp-btn-lg" href={APP_URL}>Create a workspace</a>
+          </div>
+        </div>
+        <div className="lp-closing" aria-hidden="true">
+          <div className="lp-closing-track">
+            {[...CLOSING, ...CLOSING].map(([title, who], index) => (
+              <div className="lp-closing-card" key={index}><span className="lp-check"><Check size={11} weight="bold" /></span><span>{title}</span><Avatar initials={who} /></div>
+            ))}
           </div>
         </div>
       </div>
@@ -505,19 +568,20 @@ function FinalCta() {
 }
 
 function Footer() {
+  const barsRef = useRef(null);
+  useBars(barsRef);
   return (
     <footer className="lp-footer">
       <div className="lp-container lp-footer-top">
         <div className="lp-footer-brand">
           <Logo />
-          <p>Meetings, tasks and reports in one calm workspace.</p>
+          <p>Meetings, tasks and reports in one workspace.</p>
         </div>
         <div className="lp-footer-cols">
           <div>
             <h4>Product</h4>
             <a href="#product">How it works</a>
             <a href="#workflow">Workflow</a>
-            <a href="#views">Views</a>
             <a href="#features">Features</a>
           </div>
           <div>
@@ -532,11 +596,11 @@ function Footer() {
           </div>
         </div>
       </div>
-      <div className="lp-container lp-footer-mark" aria-hidden="true"><span data-reveal="rise">Synqra</span></div>
       <div className="lp-container lp-footer-base">
         <span>© {new Date().getFullYear()} Synqra. Powered by MULIA.</span>
         <a href="#top">Back to top</a>
       </div>
+      <canvas className="lp-bars" ref={barsRef} aria-hidden="true" />
     </footer>
   );
 }
@@ -545,16 +609,14 @@ export function Website() {
   const rootRef = useRef(null);
   useReveal(rootRef);
   useScrollMotion(rootRef);
-  useSpotlight(rootRef);
   return (
     <div className="lp-site" ref={rootRef}>
       <a href="#main" className="lp-skip">Skip to content</a>
       <Nav />
       <main id="main">
         <Hero />
-        <ProductCards />
+        <HowItWorks />
         <Workflow />
-        <Views />
         <Features />
         <Faq />
         <FinalCta />
